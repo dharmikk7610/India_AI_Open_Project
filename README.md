@@ -1,5 +1,9 @@
 # Tomato — Scalable Food Delivery Platform
 
+**India AI Open Project | High-Concurrency Food Delivery System**
+
+Built with Spring Boot, React, PostgreSQL, Redis GEO and RabbitMQ.
+
 ![Java 21](https://img.shields.io/badge/Java-21-orange) ![Spring Boot 3.5](https://img.shields.io/badge/Spring%20Boot-3.5-6DB33F) ![React 19](https://img.shields.io/badge/React-19-61DAFB) ![PostgreSQL 16](https://img.shields.io/badge/PostgreSQL-16-4169E1)
 
 **Status:** ready for demonstration and staging, **not production ready**. See [Known limitations](#known-limitations).
