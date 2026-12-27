@@ -1,7 +1,7 @@
 import axios from 'axios'
 import { API_BASE_URL } from '@/constants/config'
 import { useAuthStore } from '@/stores/authStore'
-import { toApiError } from './errors'
+import { ApiError, toApiError } from './errors'
 
 export const api = axios.create({
   baseURL: `${API_BASE_URL}/api`,
@@ -16,7 +16,13 @@ api.interceptors.request.use((config) => {
   return config
 })
 
-api.interceptors.response.use(undefined, (e: unknown) => {
+api.interceptors.response.use((response) => {
+  // Static hosts answer unknown addresses with the website itself and status 200. That is a wrong API address, not data.
+  if (String(response.headers['content-type'] ?? '').startsWith('text/html')) {
+    throw new ApiError(502, 'NOT_THE_API', 'The website is not connected to its server correctly.')
+  }
+  return response
+}, (e: unknown) => {
   const error = toApiError(e)
   const sent = axios.isAxiosError(e) ? e.config?.headers.get('Authorization') : undefined
   const { session, expire } = useAuthStore.getState()

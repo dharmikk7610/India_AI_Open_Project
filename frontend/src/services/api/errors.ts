@@ -36,7 +36,9 @@ export function errorFromBody(status: number, body: unknown): ApiError {
 export function toApiError(e: unknown): ApiError {
   if (e instanceof ApiError) return e
   if (axios.isAxiosError(e) && e.response) return errorFromBody(e.response.status, e.response.data)
-  return new ApiError(0, 'NETWORK', 'Cannot reach the server. Check your connection.')
+  if (axios.isAxiosError(e) && e.code === 'ECONNABORTED') return new ApiError(0, 'TIMEOUT', 'The server took too long to answer. Try again.')
+  // Browsers hide the reason from the page: offline, server down and blocked by CORS all look the same here.
+  return new ApiError(0, 'NETWORK', 'Cannot reach the server. Check your connection. If it works, the server may be unavailable.')
 }
 
 export const errorMessage = (e: unknown) => {

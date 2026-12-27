@@ -1,5 +1,7 @@
+import { apiOrigin } from '@/utils/apiOrigin'
+
 /** Empty means same origin, which is the recommended setup: no CORS and no extra configuration. */
-export const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL ?? '').replace(/\/$/, '')
+export const API_BASE_URL = apiOrigin(import.meta.env.VITE_API_BASE_URL)
 
 /** Adds clearly labelled demo helpers on top of the real API. See src/demo. */
 export const DEMO_MODE = import.meta.env.VITE_DEMO_MODE === 'true'
