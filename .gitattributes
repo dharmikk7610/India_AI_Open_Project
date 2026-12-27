@@ -1,0 +1,10 @@
+* text=auto
+
+# Run inside Linux containers and on CI
+mvnw text eol=lf
+*.sh text eol=lf
+
+# Byte-for-byte copies: changed line endings would break the checksums
+evaluator/evidence/** -text
+
+*.png binary

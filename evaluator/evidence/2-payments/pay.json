@@ -1,0 +1,82 @@
+[
+ {
+  "id": "SEC-01",
+  "module": "Payment security",
+  "name": "Invalid HMAC: missing, malformed, wrong secret, one digit changed, empty secret, unsigned timestamp change",
+  "status": "PASS",
+  "note": "10 variants refused, nothing stored",
+  "ms": 733
+ },
+ {
+  "id": "SEC-02",
+  "module": "Payment security",
+  "name": "Signature covers the exact bytes: spacing and key order matter, valid odd formatting is accepted",
+  "status": "PASS",
+  "note": "",
+  "ms": 646
+ },
+ {
+  "id": "SEC-03",
+  "module": "Payment security",
+  "name": "Non-ASCII body bytes are signed as sent",
+  "status": "PASS",
+  "note": "",
+  "ms": 55
+ },
+ {
+  "id": "SEC-04",
+  "module": "Payment security",
+  "name": "Timestamp tolerance of 5 minutes, both directions",
+  "status": "PASS",
+  "note": "-290 s accepted; 310 s and 1 day, past and future, refused",
+  "ms": 309
+ },
+ {
+  "id": "SEC-05",
+  "module": "Payment security",
+  "name": "Replay: the same request again changes nothing; after the window it is refused",
+  "status": "PASS",
+  "note": "",
+  "ms": 9553
+ },
+ {
+  "id": "SEC-06",
+  "module": "Payment security",
+  "name": "A used event id cannot pay another order",
+  "status": "PASS",
+  "note": "",
+  "ms": 314
+ },
+ {
+  "id": "SEC-07",
+  "module": "Payment security",
+  "name": "50 simultaneous copies of one event: one processed",
+  "status": "PASS",
+  "note": "",
+  "ms": 826
+ },
+ {
+  "id": "SEC-08",
+  "module": "Payment security",
+  "name": "Wrong amounts refused and recorded; repeating them stays refused; the right amount still works",
+  "status": "PASS",
+  "note": "",
+  "ms": 1586
+ },
+ {
+  "id": "SEC-09",
+  "module": "Payment security",
+  "name": "Failed payment: order waits, cannot be accepted, later success works, late failure does not undo it",
+  "status": "PASS",
+  "note": "",
+  "ms": 484
+ },
+ {
+  "id": "SEC-10",
+  "module": "Payment security",
+  "name": "Simulated payment only for the own order",
+  "status": "PASS",
+  "note": "",
+  "ms": 232
+ }
+]

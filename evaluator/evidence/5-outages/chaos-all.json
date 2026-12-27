@@ -1,0 +1,74 @@
+[
+ {
+  "id": "REL-01",
+  "module": "Reliability",
+  "name": "Redis down: orders work, the rest answers 503 instead of 500",
+  "status": "PASS",
+  "note": "{\"read order\":\"200 in 0.0 s\",\"order list\":\"200 in 0.1 s\",\"offers\":\"200 in 0.1 s\",\"place order\":\"201 in 0.1 s\",\"queues\":\"200 in 0.1 s\",\"admin overview\":\"200 in 0.1 s\",\"location ping\":\"503 in 2.1 s\",\"rider view\":\"503 in 2.1 s\",\"admin riders\":\"503 in 2.1 s\",\"mark ready\":\"200 in 2.1 s\",\"support\":\"503 in 4.1 s\"}",
+  "ms": 1
+ },
+ {
+  "id": "REL-02",
+  "module": "Reliability",
+  "name": "After Redis returns, the waiting order reaches the rider by itself",
+  "status": "PASS",
+  "note": "4 s",
+  "ms": 3544
+ },
+ {
+  "id": "REL-03",
+  "module": "Reliability",
+  "name": "Rider who vanished during the Redis outage becomes offline",
+  "status": "PASS",
+  "note": "",
+  "ms": 76568
+ },
+ {
+  "id": "REL-04",
+  "module": "Reliability",
+  "name": "RabbitMQ down: orders and READY still work, nothing answers 500",
+  "status": "PASS",
+  "note": "{\"read order\":\"200 in 0.1 s\",\"admin overview\":\"200 in 0.1 s\",\"offers\":\"200 in 0.1 s\",\"place order\":\"201 in 0.1 s\",\"location ping\":\"200 in 0.1 s\",\"order list\":\"200 in 0.1 s\",\"mark ready\":\"200 in 0.1 s\",\"rider view\":\"200 in 0.2 s\",\"support\":\"200 in 0.2 s\",\"admin riders\":\"200 in 0.3 s\",\"queues\":\"503 in 9.5 s\"}",
+  "ms": 0
+ },
+ {
+  "id": "REL-05",
+  "module": "Reliability",
+  "name": "Event published after RabbitMQ returns; order is dispatched",
+  "status": "PASS",
+  "note": "",
+  "ms": 2681
+ },
+ {
+  "id": "REL-06",
+  "module": "Reliability",
+  "name": "PostgreSQL down: 503 within 10 s, not 500",
+  "status": "PASS",
+  "note": "{\"location ping\":\"200 in 0.0 s\",\"order list\":\"503 in 5.0 s\",\"read order\":\"503 in 5.0 s\",\"rider view\":\"503 in 5.0 s\",\"admin overview\":\"503 in 5.0 s\",\"admin riders\":\"503 in 5.0 s\",\"offers\":\"503 in 5.0 s\",\"mark ready\":\"503 in 5.0 s\",\"place order\":\"503 in 5.0 s\",\"support\":\"503 in 5.0 s\",\"queues\":\"503 in 5.0 s\"}",
+  "ms": 0
+ },
+ {
+  "id": "REL-07",
+  "module": "Reliability",
+  "name": "After PostgreSQL returns: no data lost, workflow continues",
+  "status": "PASS",
+  "note": "",
+  "ms": 636
+ },
+ {
+  "id": "REL-08",
+  "module": "Reliability",
+  "name": "App killed during an open offer: offer still expires and the next rider gets it",
+  "status": "PASS",
+  "note": "next offer 30 s after the first",
+  "ms": 5523
+ },
+ {
+  "id": "REL-09",
+  "module": "Reliability",
+  "name": "Invariants after failures",
+  "status": "PASS",
+  "note": "",
+  "ms": 27
+ }
+]

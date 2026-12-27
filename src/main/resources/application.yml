@@ -1,0 +1,111 @@
+server:
+  port: ${SERVER_PORT:8080}
+  shutdown: graceful
+spring:
+  application.name: tomato
+  lifecycle.timeout-per-shutdown-phase: 15s
+  datasource:
+    url: ${DATABASE_URL:jdbc:postgresql://localhost:5435/tomato}
+    username: ${DATABASE_USERNAME:tomato}
+    password: ${DATABASE_PASSWORD:}
+    hikari:
+      maximum-pool-size: ${DATABASE_POOL_SIZE:30}
+      connection-timeout: 5000
+  jpa:
+    open-in-view: false
+    hibernate.ddl-auto: validate
+    properties.hibernate.jdbc.time_zone: UTC
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6381}
+      timeout: 2s
+      connect-timeout: 2s
+    # Redis is used through templates only; there are no Redis repositories.
+    redis.repositories.enabled: false
+  rabbitmq:
+    host: ${RABBITMQ_HOST:localhost}
+    port: ${RABBITMQ_PORT:5673}
+    username: ${RABBITMQ_USERNAME:tomato}
+    password: ${RABBITMQ_PASSWORD:}
+    connection-timeout: 5s
+    publisher-confirm-type: simple
+    listener.simple:
+      acknowledge-mode: auto
+      concurrency: ${DISPATCH_WORKERS:4}
+      max-concurrency: ${DISPATCH_WORKERS_MAX:8}
+      prefetch: 10
+      default-requeue-rejected: false   # exhausted retries go to the dead-letter queue
+      retry:
+        enabled: true
+        max-attempts: 4
+        initial-interval: 200ms
+        multiplier: 3
+        max-interval: 3s
+  jackson:
+    property-naming-strategy: SNAKE_CASE
+    default-property-inclusion: always
+  task.scheduling.pool.size: 6
+  mvc.async.request-timeout: -1
+
+springdoc:
+  swagger-ui.path: /docs
+  api-docs.path: /v3/api-docs
+
+management:
+  endpoints.web.exposure.include: health,info,metrics,prometheus
+  endpoint.health:
+    probes.enabled: true
+    show-components: always
+    group:
+      readiness.include: readinessState,db,redis,rabbit
+      liveness.include: livenessState
+
+tomato:
+  jwt:
+    secret: ${JWT_SECRET:}
+    ttl: ${JWT_TTL:2h}
+  admin:
+    email: ${ADMIN_EMAIL:}
+    password: ${ADMIN_PASSWORD:}
+  payment:
+    webhook-secret: ${PAYMENT_WEBHOOK_SECRET:}
+    tolerance: ${PAYMENT_WEBHOOK_TOLERANCE:5m}
+    # Lets customers simulate a payment without a provider. Never enable in production.
+    sandbox: ${PAYMENT_SANDBOX:false}
+    auto-accept: ${ORDER_AUTO_ACCEPT_ON_PAYMENT:true}
+  location:
+    offline-after: 60s
+    last-seen-flush-ms: 15000
+    offline-sweep-ms: 5000
+  dispatch:
+    offer-ttl: ${DISPATCH_OFFER_TTL:30s}
+    initial-radius-meters: ${DISPATCH_INITIAL_RADIUS_M:3000}
+    max-radius-meters: ${DISPATCH_MAX_RADIUS_M:12000}
+    radius-multiplier: 1.5
+    max-misses: ${DISPATCH_MAX_MISSES:25}
+    max-offers: ${DISPATCH_MAX_OFFERS:30}
+    backoff-initial: 1s
+    backoff-max: 15s
+    outbox-poll-ms: 100
+    reconcile-ms: 10000
+  eta:
+    average-speed-kmh: ${ETA_AVERAGE_SPEED_KMH:25}
+    road-factor: 1.3
+    pickup-handling: 2m
+  tracking:
+    heartbeat-ms: 15000
+  ai:
+    api-key: ${AI_API_KEY:}
+    model: ${AI_MODEL:openai/gpt-4o-mini}
+    base-url: ${AI_BASE_URL:https://openrouter.ai/api}
+    timeout: 20s
+  cors:
+    # Comma-separated; only needed when the frontend is served from another origin.
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:}
+  rate-limit:
+    auth-per-minute: ${RATE_LIMIT_AUTH:60}
+    login-per-account-per-minute: ${RATE_LIMIT_LOGIN:20}
+    support-per-minute: ${RATE_LIMIT_SUPPORT:20}
+  eval:
+    enabled: ${EVAL_ENABLED:false}

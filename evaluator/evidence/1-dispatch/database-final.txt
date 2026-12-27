@@ -1,0 +1,1 @@
+orders 2332, accounts 2292, assignments 1742, orders with 2 live assignments 0, riders over capacity 0, wrong load 0, late accepts 0, stuck online 0

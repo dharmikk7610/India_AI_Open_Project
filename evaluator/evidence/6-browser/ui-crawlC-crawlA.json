@@ -1,0 +1,34 @@
+[
+ {
+  "id": "UI-BTN-customer",
+  "module": "Customer",
+  "name": "Every enabled button does something",
+  "status": "PASS",
+  "note": "32 buttons clicked",
+  "ms": 64912
+ },
+ {
+  "id": "UI-FE-07-crawlC",
+  "module": "Frontend",
+  "name": "No unexpected console or page errors",
+  "status": "PASS",
+  "note": "",
+  "ms": 0
+ },
+ {
+  "id": "UI-PAGE-admin",
+  "module": "Admin",
+  "name": "All pages at 390, 820 and 1360 px: no overflow, broken image, unnamed control, dead link, duplicate id",
+  "status": "PASS",
+  "note": "",
+  "ms": 39217
+ },
+ {
+  "id": "UI-PAGE-customer",
+  "module": "Customer",
+  "name": "All pages at 390, 820 and 1360 px: no overflow, broken image, unnamed control, dead link, duplicate id",
+  "status": "PASS",
+  "note": "",
+  "ms": 40671
+ }
+]

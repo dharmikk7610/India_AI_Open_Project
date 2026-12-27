@@ -1,0 +1,154 @@
+[
+ {
+  "id": "UI-ADMIN-01",
+  "module": "Admin",
+  "name": "Figures on the admin overview equal the API answer shown to it",
+  "status": "PASS",
+  "note": "{\"Orders today\":\"1479\",\"Active deliveries\":\"24\",\"Awaiting dispatch\":\"0\",\"Average dispatch time\":\"7.8 s\",\"Available riders\":\"7\",\"Busy riders\":\"0\",\"Offline riders\":\"829\",\"Completed deliveries\":\"1099\"}",
+  "ms": 3716
+ },
+ {
+  "id": "UI-ADMIN-02",
+  "module": "Admin",
+  "name": "Order table: search, next page, opening an order",
+  "status": "PASS",
+  "note": "",
+  "ms": 6363
+ },
+ {
+  "id": "UI-AUTH-01",
+  "module": "Authentication",
+  "name": "Session survives reload and direct links",
+  "status": "PASS",
+  "note": "",
+  "ms": 2598
+ },
+ {
+  "id": "UI-AUTH-02",
+  "module": "Authentication",
+  "name": "Every role is sent home from other roles' pages",
+  "status": "PASS",
+  "note": "",
+  "ms": 36194
+ },
+ {
+  "id": "UI-AUTH-03",
+  "module": "Authentication",
+  "name": "Logout clears the session; Back shows no data",
+  "status": "PASS",
+  "note": "",
+  "ms": 8114
+ },
+ {
+  "id": "UI-AUTH-04",
+  "module": "Authentication",
+  "name": "Without login, a protected link asks for login and then returns to it",
+  "status": "PASS",
+  "note": "",
+  "ms": 5304
+ },
+ {
+  "id": "UI-AUTH-05",
+  "module": "Authentication",
+  "name": "Registration form messages",
+  "status": "PASS",
+  "note": "",
+  "ms": 3844
+ },
+ {
+  "id": "UI-CUST-01",
+  "module": "Customer",
+  "name": "Cart: add, more, less, remove, survives reload",
+  "status": "PASS",
+  "note": "",
+  "ms": 4938
+ },
+ {
+  "id": "UI-CUST-02",
+  "module": "Customer",
+  "name": "Sold-out dish cannot be added",
+  "status": "PASS",
+  "note": "",
+  "ms": 24
+ },
+ {
+  "id": "UI-CUST-03",
+  "module": "Customer",
+  "name": "Dish of a second restaurant asks before replacing the cart",
+  "status": "PASS",
+  "note": "",
+  "ms": 1978
+ },
+ {
+  "id": "UI-CUST-04",
+  "module": "Customer",
+  "name": "Checkout needs an address",
+  "status": "PASS",
+  "note": "",
+  "ms": 5680
+ },
+ {
+  "id": "UI-CUST-05",
+  "module": "Customer",
+  "name": "Dish sold out while in the cart: explained, order blocked",
+  "status": "PASS",
+  "note": "",
+  "ms": 1481
+ },
+ {
+  "id": "UI-CUST-06",
+  "module": "Customer",
+  "name": "Double click on Place order creates one order",
+  "status": "PASS",
+  "note": "",
+  "ms": 12480
+ },
+ {
+  "id": "UI-CUST-07",
+  "module": "Customer",
+  "name": "Reload during payment keeps the order; Back does not order again",
+  "status": "PASS",
+  "note": "",
+  "ms": 7286
+ },
+ {
+  "id": "UI-CUST-08",
+  "module": "Customer",
+  "name": "Answer lost after ordering: trying again does not order twice",
+  "status": "PASS",
+  "note": "",
+  "ms": 17489
+ },
+ {
+  "id": "UI-CUST-09",
+  "module": "Customer",
+  "name": "Order history: pages, filters",
+  "status": "PASS",
+  "note": "",
+  "ms": 3417
+ },
+ {
+  "id": "UI-CUST-10",
+  "module": "Customer",
+  "name": "Cancel an unpaid order from its page",
+  "status": "PASS",
+  "note": "",
+  "ms": 2087
+ },
+ {
+  "id": "UI-CUST-11",
+  "module": "Customer",
+  "name": "Foreign and invalid order links show an error, not a blank page",
+  "status": "PASS",
+  "note": "",
+  "ms": 4312
+ },
+ {
+  "id": "UI-FE-07-auth",
+  "module": "Frontend",
+  "name": "No unexpected console or page errors",
+  "status": "PASS",
+  "note": "",
+  "ms": 0
+ }
+]

@@ -1,0 +1,18 @@
+[
+ {
+  "id": "UI-BTN-admin",
+  "module": "Admin",
+  "name": "Every enabled button does something",
+  "status": "PASS",
+  "note": "241 buttons clicked",
+  "ms": 405292
+ },
+ {
+  "id": "UI-FE-07-crawlB",
+  "module": "Frontend",
+  "name": "No unexpected console or page errors",
+  "status": "PASS",
+  "note": "",
+  "ms": 0
+ }
+]

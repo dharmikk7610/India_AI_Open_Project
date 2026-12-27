@@ -1,0 +1,594 @@
+[
+ {
+  "id": "ADM-01",
+  "module": "Admin",
+  "name": "Overview equals the database",
+  "status": "PASS",
+  "note": "",
+  "ms": 1277
+ },
+ {
+  "id": "ADM-02",
+  "module": "Admin",
+  "name": "Analytics add up; unknown time zone refused",
+  "status": "PASS",
+  "note": "",
+  "ms": 754
+ },
+ {
+  "id": "ADM-03",
+  "module": "Admin",
+  "name": "Period without data gives empty results, not errors",
+  "status": "PASS",
+  "note": "",
+  "ms": 57
+ },
+ {
+  "id": "ADM-04",
+  "module": "Admin",
+  "name": "Riders, restaurants, performance, queues, metrics answer",
+  "status": "PASS",
+  "note": "",
+  "ms": 539
+ },
+ {
+  "id": "ADM-05",
+  "module": "Admin",
+  "name": "Redispatch only after failure",
+  "status": "PASS",
+  "note": "",
+  "ms": 74
+ },
+ {
+  "id": "ADM-06",
+  "module": "Admin",
+  "name": "Admin cancels a ready order",
+  "status": "PASS",
+  "note": "",
+  "ms": 164
+ },
+ {
+  "id": "API-01",
+  "module": "API",
+  "name": "/docs and the OpenAPI document list every required route",
+  "status": "PASS",
+  "note": "39 paths",
+  "ms": 4333
+ },
+ {
+  "id": "API-02",
+  "module": "API",
+  "name": "Evaluation actors: ids, tokens, capacity",
+  "status": "PASS",
+  "note": "",
+  "ms": 502
+ },
+ {
+  "id": "API-03",
+  "module": "API",
+  "name": "One error format for 400, 401, 403, 404, 405, 409, 415",
+  "status": "PASS",
+  "note": "",
+  "ms": 651
+ },
+ {
+  "id": "API-04",
+  "module": "API",
+  "name": "Errors do not leak internals",
+  "status": "PASS",
+  "note": "",
+  "ms": 47
+ },
+ {
+  "id": "API-05",
+  "module": "API",
+  "name": "Extreme dates do not crash",
+  "status": "PASS",
+  "note": "",
+  "ms": 833
+ },
+ {
+  "id": "API-06",
+  "module": "API",
+  "name": "NUL character in text is refused as invalid",
+  "status": "PASS",
+  "note": "",
+  "ms": 50
+ },
+ {
+  "id": "API-07",
+  "module": "API",
+  "name": "Script and SQL text is stored literally",
+  "status": "PASS",
+  "note": "",
+  "ms": 726
+ },
+ {
+  "id": "API-08",
+  "module": "API",
+  "name": "Unknown web origin gets no CORS permission",
+  "status": "PASS",
+  "note": "",
+  "ms": 43
+ },
+ {
+  "id": "API-09",
+  "module": "API",
+  "name": "Location validation and missing parameters",
+  "status": "PASS",
+  "note": "",
+  "ms": 149
+ },
+ {
+  "id": "AUTH-01",
+  "module": "Authentication",
+  "name": "Register customer returns id, role and token",
+  "status": "PASS",
+  "note": "",
+  "ms": 151
+ },
+ {
+  "id": "AUTH-02",
+  "module": "Authentication",
+  "name": "Duplicate email, different letter case",
+  "status": "PASS",
+  "note": "",
+  "ms": 879
+ },
+ {
+  "id": "AUTH-03",
+  "module": "Authentication",
+  "name": "Self-registration as ADMIN refused",
+  "status": "PASS",
+  "note": "",
+  "ms": 336
+ },
+ {
+  "id": "AUTH-04",
+  "module": "Authentication",
+  "name": "Registration validation (email, short password, empty name, no role)",
+  "status": "PASS",
+  "note": "",
+  "ms": 3272
+ },
+ {
+  "id": "AUTH-05",
+  "module": "Authentication",
+  "name": "Restaurant needs a location; capacity limits",
+  "status": "PASS",
+  "note": "",
+  "ms": 116
+ },
+ {
+  "id": "AUTH-06",
+  "module": "Authentication",
+  "name": "Login succeeds",
+  "status": "PASS",
+  "note": "",
+  "ms": 176
+ },
+ {
+  "id": "AUTH-07",
+  "module": "Authentication",
+  "name": "Wrong password and unknown email get the same answer",
+  "status": "PASS",
+  "note": "",
+  "ms": 529
+ },
+ {
+  "id": "AUTH-08",
+  "module": "Authentication",
+  "name": "Empty login fields",
+  "status": "PASS",
+  "note": "",
+  "ms": 37
+ },
+ {
+  "id": "AUTH-09",
+  "module": "Authentication",
+  "name": "SQL injection text in login",
+  "status": "PASS",
+  "note": "",
+  "ms": 50
+ },
+ {
+  "id": "AUTH-10",
+  "module": "Authentication",
+  "name": "Password of 40 non-Latin characters (over 72 bytes)",
+  "status": "PASS",
+  "note": "",
+  "ms": 506
+ },
+ {
+  "id": "AUTH-11",
+  "module": "Authentication",
+  "name": "No token: 401 on protected routes",
+  "status": "PASS",
+  "note": "",
+  "ms": 243
+ },
+ {
+  "id": "AUTH-12",
+  "module": "Authentication",
+  "name": "Tampered, unsigned, foreign-key and expired tokens: 401",
+  "status": "PASS",
+  "note": "",
+  "ms": 888
+ },
+ {
+  "id": "AUTH-13",
+  "module": "Authentication",
+  "name": "Role matrix: 403 outside the own role",
+  "status": "PASS",
+  "note": "53 combinations",
+  "ms": 17413
+ },
+ {
+  "id": "AUTH-14",
+  "module": "Authentication",
+  "name": "Restaurant cannot edit another restaurant or its menu",
+  "status": "PASS",
+  "note": "",
+  "ms": 135
+ },
+ {
+  "id": "AUTH-15",
+  "module": "Authentication",
+  "name": "Login attempts are rate limited",
+  "status": "PASS",
+  "note": "50 of 70 refused",
+  "ms": 9961
+ },
+ {
+  "id": "AUTH-16",
+  "module": "Authentication",
+  "name": "Guessing one account from many addresses is limited",
+  "status": "PASS",
+  "note": "",
+  "ms": 3488
+ },
+ {
+  "id": "CUST-01",
+  "module": "Customer",
+  "name": "Order has id, status and total",
+  "status": "PASS",
+  "note": "",
+  "ms": 168
+ },
+ {
+  "id": "CUST-02",
+  "module": "Customer",
+  "name": "Same Idempotency-Key returns the same order with 200",
+  "status": "PASS",
+  "note": "",
+  "ms": 834
+ },
+ {
+  "id": "CUST-03",
+  "module": "Customer",
+  "name": "20 simultaneous requests with one key create one order",
+  "status": "PASS",
+  "note": "",
+  "ms": 3329
+ },
+ {
+  "id": "CUST-04",
+  "module": "Customer",
+  "name": "Same key with another payload: 409",
+  "status": "PASS",
+  "note": "",
+  "ms": 433
+ },
+ {
+  "id": "CUST-05",
+  "module": "Customer",
+  "name": "Two customers may use the same key",
+  "status": "PASS",
+  "note": "",
+  "ms": 118
+ },
+ {
+  "id": "CUST-06",
+  "module": "Customer",
+  "name": "Order validation (18 bad payloads)",
+  "status": "PASS",
+  "note": "",
+  "ms": 1456
+ },
+ {
+  "id": "CUST-07",
+  "module": "Customer",
+  "name": "Unknown restaurant: 404",
+  "status": "PASS",
+  "note": "",
+  "ms": 57
+ },
+ {
+  "id": "CUST-08",
+  "module": "Customer",
+  "name": "Total above what the database can store is refused as invalid",
+  "status": "PASS",
+  "note": "",
+  "ms": 37
+ },
+ {
+  "id": "CUST-09",
+  "module": "Customer",
+  "name": "Menu price wins over a price sent by the client; total is exact",
+  "status": "PASS",
+  "note": "",
+  "ms": 78
+ },
+ {
+  "id": "CUST-10",
+  "module": "Customer",
+  "name": "Sold-out dish and dish of another restaurant: 409",
+  "status": "PASS",
+  "note": "",
+  "ms": 132
+ },
+ {
+  "id": "CUST-11",
+  "module": "Customer",
+  "name": "Free-form item at a restaurant with a menu: 400",
+  "status": "PASS",
+  "note": "",
+  "ms": 40
+ },
+ {
+  "id": "CUST-12",
+  "module": "Customer",
+  "name": "Closed restaurant refuses new orders but honours a retry",
+  "status": "PASS",
+  "note": "",
+  "ms": 1607
+ },
+ {
+  "id": "CUST-13",
+  "module": "Customer",
+  "name": "Removed dish disappears from the menu, old order keeps it",
+  "status": "PASS",
+  "note": "",
+  "ms": 5293
+ },
+ {
+  "id": "CUST-14",
+  "module": "Customer",
+  "name": "Restaurant search: name, dish, wildcard characters, distance order",
+  "status": "PASS",
+  "note": "",
+  "ms": 3576
+ },
+ {
+  "id": "CUST-15",
+  "module": "Customer",
+  "name": "Very large and negative page numbers",
+  "status": "PASS",
+  "note": "",
+  "ms": 982
+ },
+ {
+  "id": "CUST-16",
+  "module": "Customer",
+  "name": "Order list shows only own orders; filters and search work",
+  "status": "PASS",
+  "note": "",
+  "ms": 19414
+ },
+ {
+  "id": "CUST-17",
+  "module": "Customer",
+  "name": "Cancellation: allowed while PLACED, refused after acceptance",
+  "status": "PASS",
+  "note": "",
+  "ms": 18064
+ },
+ {
+  "id": "CUST-18",
+  "module": "Customer",
+  "name": "Rating only after delivery",
+  "status": "PASS",
+  "note": "",
+  "ms": 2328
+ },
+ {
+  "id": "CUST-19",
+  "module": "Customer",
+  "name": "Popular dishes",
+  "status": "PASS",
+  "note": "",
+  "ms": 8365
+ },
+ {
+  "id": "CUST-20",
+  "module": "Customer",
+  "name": "Profile: read, rename, blank name refused",
+  "status": "PASS",
+  "note": "",
+  "ms": 311
+ },
+ {
+  "id": "PAY-01",
+  "module": "Payment",
+  "name": "Valid signed webhook accepts the order",
+  "status": "PASS",
+  "note": "",
+  "ms": 993
+ },
+ {
+  "id": "PAY-02",
+  "module": "Payment",
+  "name": "Missing, malformed, forged and wrong-secret signatures: 401, nothing changes",
+  "status": "PASS",
+  "note": "",
+  "ms": 1752
+ },
+ {
+  "id": "PAY-03",
+  "module": "Payment",
+  "name": "Timestamp: 6 min old and 6 min ahead refused, 4 min old accepted",
+  "status": "PASS",
+  "note": "",
+  "ms": 1937
+ },
+ {
+  "id": "PAY-04",
+  "module": "Payment",
+  "name": "Body changed after signing: 401",
+  "status": "PASS",
+  "note": "",
+  "ms": 94
+ },
+ {
+  "id": "PAY-05",
+  "module": "Payment",
+  "name": "Repeated event is a duplicate without effect",
+  "status": "PASS",
+  "note": "",
+  "ms": 625
+ },
+ {
+  "id": "PAY-06",
+  "module": "Payment",
+  "name": "20 simultaneous deliveries of one event: processed once",
+  "status": "PASS",
+  "note": "",
+  "ms": 642
+ },
+ {
+  "id": "PAY-07",
+  "module": "Payment",
+  "name": "10 different events for one payment: one acceptance, one notification",
+  "status": "PASS",
+  "note": "",
+  "ms": 1065
+ },
+ {
+  "id": "PAY-08",
+  "module": "Payment",
+  "name": "Wrong amount: 422, order stays unpaid",
+  "status": "PASS",
+  "note": "",
+  "ms": 1112
+ },
+ {
+  "id": "PAY-09",
+  "module": "Payment",
+  "name": "Unknown order: 404 and not recorded, so a retry can work",
+  "status": "PASS",
+  "note": "",
+  "ms": 785
+ },
+ {
+  "id": "PAY-10",
+  "module": "Payment",
+  "name": "Failed payment keeps the order; a later success is accepted; late failure ignored",
+  "status": "PASS",
+  "note": "",
+  "ms": 6889
+ },
+ {
+  "id": "PAY-11",
+  "module": "Payment",
+  "name": "Unpaid order cannot be accepted, not even by an admin",
+  "status": "PASS",
+  "note": "",
+  "ms": 1059
+ },
+ {
+  "id": "PAY-12",
+  "module": "Payment",
+  "name": "Payment for a cancelled order becomes a refund",
+  "status": "PASS",
+  "note": "",
+  "ms": 1690
+ },
+ {
+  "id": "PAY-13",
+  "module": "Payment",
+  "name": "Restaurant cancels a paid order: refund pending",
+  "status": "PASS",
+  "note": "",
+  "ms": 5903
+ },
+ {
+  "id": "PAY-14",
+  "module": "Payment",
+  "name": "Malformed but correctly signed events: 400; other types ignored",
+  "status": "PASS",
+  "note": "",
+  "ms": 13607
+ },
+ {
+  "id": "PAY-15",
+  "module": "Payment",
+  "name": "Success and cancellation at the same moment stay consistent",
+  "status": "PASS",
+  "note": "",
+  "ms": 40532
+ },
+ {
+  "id": "REST-01",
+  "module": "Restaurant",
+  "name": "All illegal transitions are refused, as restaurant and as admin",
+  "status": "PASS",
+  "note": "23 illegal transitions",
+  "ms": 1980
+ },
+ {
+  "id": "REST-02",
+  "module": "Restaurant",
+  "name": "Restaurant cannot pick up, deliver, or touch another restaurant's order",
+  "status": "PASS",
+  "note": "",
+  "ms": 428
+ },
+ {
+  "id": "REST-03",
+  "module": "Restaurant",
+  "name": "READY twice is a safe retry and publishes one event",
+  "status": "PASS",
+  "note": "",
+  "ms": 1811
+ },
+ {
+  "id": "REST-04",
+  "module": "Restaurant",
+  "name": "READY answers fast although dispatch runs",
+  "status": "PASS",
+  "note": "slowest 180 ms",
+  "ms": 2696
+ },
+ {
+  "id": "REST-05",
+  "module": "Restaurant",
+  "name": "Restaurant cannot cancel once food is ready",
+  "status": "PASS",
+  "note": "",
+  "ms": 175
+ },
+ {
+  "id": "REST-06",
+  "module": "Restaurant",
+  "name": "Statistics match the database",
+  "status": "PASS",
+  "note": "",
+  "ms": 1432
+ },
+ {
+  "id": "REST-07",
+  "module": "Restaurant",
+  "name": "Menu validation",
+  "status": "PASS",
+  "note": "",
+  "ms": 85
+ },
+ {
+  "id": "REST-08",
+  "module": "Restaurant",
+  "name": "Unknown order and malformed status",
+  "status": "PASS",
+  "note": "",
+  "ms": 39
+ }
+]

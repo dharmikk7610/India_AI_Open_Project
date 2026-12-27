@@ -1,0 +1,26 @@
+[
+ {
+  "id": "UI-FE-05",
+  "module": "Frontend",
+  "name": "No memory leak: 80 page changes including map and charts",
+  "status": "PASS",
+  "note": "heap 12.3, 13.8, 14.3 MB; DOM nodes 1124, 1124, 1124; listeners 1103, 1103, 1103",
+  "ms": 44399
+ },
+ {
+  "id": "UI-FE-06",
+  "module": "Frontend",
+  "name": "Request rate on idle pages (10 s each)",
+  "status": "PASS",
+  "note": "{\"dashboard\":4,\"dispatch\":7,\"orders\":4,\"analytics\":2}",
+  "ms": 48404
+ },
+ {
+  "id": "UI-FE-07-perf",
+  "module": "Frontend",
+  "name": "No unexpected console or page errors",
+  "status": "PASS",
+  "note": "",
+  "ms": 0
+ }
+]

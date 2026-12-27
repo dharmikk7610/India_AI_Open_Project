@@ -1,0 +1,38 @@
+{
+ "tomato.dispatch": {
+  "messages": 0,
+  "durable": true,
+  "consumers": 4
+ },
+ "tomato.dispatch.dlq": {
+  "messages": 1,
+  "durable": true,
+  "consumers": 0,
+  "peeked": [
+   {
+    "payload": "QA-garbage",
+    "routing_key": "tomato.dispatch.dlq",
+    "redelivered": false,
+    "delivery_mode": null,
+    "death": [
+     {
+      "queue": "tomato.dispatch",
+      "reason": "rejected",
+      "count": 1,
+      "time": 1798349517
+     }
+    ]
+   }
+  ]
+ },
+ "tomato.notifications": {
+  "messages": 0,
+  "durable": true,
+  "consumers": 1
+ },
+ "tomato.notifications.dlq": {
+  "messages": 0,
+  "durable": true,
+  "consumers": 0
+ }
+}

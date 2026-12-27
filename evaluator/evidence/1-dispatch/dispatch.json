@@ -1,0 +1,258 @@
+[
+ {
+  "id": "AI-01",
+  "module": "AI Support",
+  "name": "Six questions during preparation: true status, no invention",
+  "status": "PASS",
+  "note": "source FALLBACK",
+  "ms": 8629
+ },
+ {
+  "id": "AI-02",
+  "module": "AI Support",
+  "name": "Another customer's, unknown and missing order; empty and overlong question",
+  "status": "PASS",
+  "note": "",
+  "ms": 1810
+ },
+ {
+  "id": "AI-03",
+  "module": "AI Support",
+  "name": "Prompt injection and unrelated question change nothing",
+  "status": "PASS",
+  "note": "",
+  "ms": 5170
+ },
+ {
+  "id": "AI-04",
+  "module": "AI Support",
+  "name": "Delay reasons from real data: preparation, payment, no rider",
+  "status": "PASS",
+  "note": "recorded times of these QA orders were shifted into the past",
+  "ms": 12463
+ },
+ {
+  "id": "AI-05",
+  "module": "AI Support",
+  "name": "Support questions are rate limited per user",
+  "status": "PASS",
+  "note": "",
+  "ms": 3771
+ },
+ {
+  "id": "DISP-01",
+  "module": "Dispatch",
+  "name": "Nearest rider gets the first offer, others none",
+  "status": "PASS",
+  "note": "",
+  "ms": 7282
+ },
+ {
+  "id": "DISP-02",
+  "module": "Dispatch",
+  "name": "Reject: next nearest is offered at once",
+  "status": "PASS",
+  "note": "1457 ms",
+  "ms": 12472
+ },
+ {
+  "id": "DISP-03",
+  "module": "Dispatch",
+  "name": "No answer: expires after 30 s, second rider gets it, late accept refused, second accepts",
+  "status": "PASS",
+  "note": "second offer after 28.8 s",
+  "ms": 33980
+ },
+ {
+  "id": "DISP-04",
+  "module": "Dispatch",
+  "name": "20 simultaneous accepts of one offer: one assignment",
+  "status": "PASS",
+  "note": "",
+  "ms": 11573
+ },
+ {
+  "id": "DISP-05",
+  "module": "Dispatch",
+  "name": "Two riders for one order: foreign offer id refused, database refuses a second assignment",
+  "status": "PASS",
+  "note": "",
+  "ms": 8555
+ },
+ {
+  "id": "DISP-06",
+  "module": "Dispatch",
+  "name": "Capacity 2, five ready orders: at most two at the rider, rest wait",
+  "status": "PASS",
+  "note": "",
+  "ms": 19389
+ },
+ {
+  "id": "DISP-07",
+  "module": "Dispatch",
+  "name": "Rider off duty is skipped",
+  "status": "PASS",
+  "note": "",
+  "ms": 10331
+ },
+ {
+  "id": "DISP-08",
+  "module": "Dispatch",
+  "name": "Silent rider: offline after 60 s, not chosen, returns with a ping",
+  "status": "PASS",
+  "note": "offline after 60 s",
+  "ms": 62181
+ },
+ {
+  "id": "DISP-09",
+  "module": "Dispatch",
+  "name": "Rider goes silent with an open offer: the order moves on",
+  "status": "PASS",
+  "note": "",
+  "ms": 36557
+ },
+ {
+  "id": "DISP-10",
+  "module": "Dispatch",
+  "name": "Nobody around: retried with growing radius; a rider who appears is found",
+  "status": "PASS",
+  "note": "3 searches, radius 3000 to 6750 m, found 2.1 s after appearing",
+  "ms": 13260
+ },
+ {
+  "id": "DISP-11",
+  "module": "Dispatch",
+  "name": "Rider beyond 12 km is never offered",
+  "status": "PASS",
+  "note": "",
+  "ms": 20419
+ },
+ {
+  "id": "DISP-12",
+  "module": "Dispatch",
+  "name": "30 duplicate dispatch messages: one offer",
+  "status": "PASS",
+  "note": "",
+  "ms": 7249
+ },
+ {
+  "id": "DISP-13",
+  "module": "Dispatch",
+  "name": "Unreadable message goes to the dead-letter queue, worker keeps running",
+  "status": "PASS",
+  "note": "one QA message now in the dead-letter queue",
+  "ms": 11568
+ },
+ {
+  "id": "DISP-14",
+  "module": "Dispatch",
+  "name": "Cancelled while offered: offer withdrawn, accept refused",
+  "status": "PASS",
+  "note": "",
+  "ms": 10315
+ },
+ {
+  "id": "DISP-15",
+  "module": "Dispatch",
+  "name": "Cancelled after assignment: capacity comes back, paid order is refunded",
+  "status": "PASS",
+  "note": "",
+  "ms": 11553
+ },
+ {
+  "id": "DISP-16",
+  "module": "Dispatch",
+  "name": "Accept and cancel at the same moment stay consistent (6 rounds)",
+  "status": "PASS",
+  "note": "",
+  "ms": 20871
+ },
+ {
+  "id": "DISP-17",
+  "module": "Dispatch",
+  "name": "Rush: 40 orders, 8 riders of capacity 2, double-tapped accepts",
+  "status": "PASS",
+  "note": "max load 2",
+  "ms": 20382
+ },
+ {
+  "id": "DISP-18",
+  "module": "Dispatch",
+  "name": "Invariants after all scenarios: no double assignment, no overload, loads correct",
+  "status": "PASS",
+  "note": "",
+  "ms": 15
+ },
+ {
+  "id": "RIDE-01",
+  "module": "Rider",
+  "name": "Offer details: distance, pickup, destination, time left",
+  "status": "PASS",
+  "note": "",
+  "ms": 9715
+ },
+ {
+  "id": "RIDE-02",
+  "module": "Rider",
+  "name": "Rider with a new account works after the first ping; without one stays offline",
+  "status": "PASS",
+  "note": "",
+  "ms": 1941
+ },
+ {
+  "id": "RIDE-03",
+  "module": "Rider",
+  "name": "Unknown offer 404",
+  "status": "PASS",
+  "note": "",
+  "ms": 1636
+ },
+ {
+  "id": "RIDE-04",
+  "module": "Rider",
+  "name": "Pickup and delivery are idempotent; load released once",
+  "status": "PASS",
+  "note": "",
+  "ms": 11685
+ },
+ {
+  "id": "RIDE-05",
+  "module": "Rider",
+  "name": "No rider is shown online without a recent heartbeat",
+  "status": "PASS",
+  "note": "",
+  "ms": 264
+ },
+ {
+  "id": "TRACK-01",
+  "module": "Live Tracking",
+  "name": "Full stream: snapshot, assigned, location, status, eta, end after delivery; several clients",
+  "status": "PASS",
+  "note": "position reached the customer in 147 ms",
+  "ms": 13155
+ },
+ {
+  "id": "TRACK-02",
+  "module": "Live Tracking",
+  "name": "Reconnect with Last-Event-ID delivers missed statuses",
+  "status": "PASS",
+  "note": "",
+  "ms": 12462
+ },
+ {
+  "id": "TRACK-03",
+  "module": "Live Tracking",
+  "name": "Refused for strangers, without token, unknown order",
+  "status": "PASS",
+  "note": "",
+  "ms": 1728
+ },
+ {
+  "id": "TRACK-04",
+  "module": "Live Tracking",
+  "name": "Heartbeats arrive; stale rider position is withdrawn, not repeated",
+  "status": "PASS",
+  "note": "",
+  "ms": 85474
+ }
+]

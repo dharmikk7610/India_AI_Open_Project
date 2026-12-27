@@ -1,0 +1,164 @@
+Scenario: 100 riders (capacity 2), 300 orders, 120 s, with injected faults {"duplicates":3790,"routed":3790,"orders":244,"rabbit_stopped_at_s":50,"rabbit_restarted_after_ms":11396}
+Started (UTC): 2026-12-27 05:22:41.184182+00; riders online before the start: 0; simulator exit code: 0
+
+100 riders (capacity 2), 300 orders over 120 s against http://localhost:8088
+  10 s  orders 27  assigned 16  delivered 0  violations 0
+  20 s  orders 64  assigned 49  delivered 6  violations 0
+  30 s  orders 88  assigned 79  delivered 36  violations 0
+  40 s  orders 107  assigned 95  delivered 65  violations 0
+  50 s  orders 139  assigned 125  delivered 87  violations 0
+  60 s  orders 164  assigned 135  delivered 103  violations 0
+  70 s  orders 187  assigned 136  delivered 132  violations 0
+  80 s  orders 216  assigned 136  delivered 136  violations 0
+  90 s  orders 234  assigned 136  delivered 136  violations 0
+ 100 s  orders 262  assigned 233  delivered 136  violations 0
+ 110 s  orders 290  assigned 275  delivered 144  violations 0
+ 120 s  orders 300  assigned 292  delivered 254  violations 0
+ 130 s  orders 300  assigned 297  delivered 285  violations 0
+ 140 s  orders 300  assigned 300  delivered 293  violations 0
+ 150 s  orders 300  assigned 300  delivered 298  violations 0
+{
+  "config": {
+    "riders": 100,
+    "orders": 300,
+    "duration_s": 120,
+    "capacity": 2
+  },
+  "orders": {
+    "created": 300,
+    "assigned_within_window": 292,
+    "assigned": 300,
+    "delivered": 300,
+    "without_assignment": 0
+  },
+  "offers": {
+    "offers": 336,
+    "accepted": 300,
+    "rejected": 21,
+    "ignored": 15,
+    "lateAttempts": 15,
+    "lateAccepted": 0,
+    "conflicts": {
+      "OFFER_ALREADY_ACCEPTED": 55
+    }
+  },
+  "ready_to_offer_seen_ms": {
+    "samples": 300,
+    "avg": 8801,
+    "p50": 540,
+    "p95": 39591,
+    "p99": 43003,
+    "max": 43857
+  },
+  "ready_to_assigned_ms": {
+    "samples": 300,
+    "avg": 13318,
+    "p50": 3225,
+    "p95": 44745,
+    "p99": 70289,
+    "max": 75085
+  },
+  "http": {
+    "requests": 34070,
+    "transport_failures": 0,
+    "latency_ms": {
+      "samples": 34070,
+      "avg": 15,
+      "p50": 9,
+      "p95": 47,
+      "p99": 85,
+      "max": 1146
+    }
+  },
+  "unexpected_responses": {},
+  "violations": [],
+  "server": {
+    "metrics": {
+      "window_minutes": 3,
+      "ready_to_first_offer": {
+        "samples": 300,
+        "p50": 172.3,
+        "p95": 39554.9,
+        "p99": 42690,
+        "max": 43426.7
+      },
+      "ready_to_assigned": {
+        "samples": 300,
+        "p50": 3836.7,
+        "p95": 44727.4,
+        "p99": 70318.8,
+        "max": 75070.4
+      },
+      "ready_orders": {
+        "ASSIGNED": 300
+      },
+      "offers": {
+        "EXPIRED": 15,
+        "REJECTED": 21,
+        "ACCEPTED": 300
+      }
+    },
+    "invariants": {
+      "orders_with_two_riders": 0,
+      "riders_over_capacity": 0,
+      "riders_with_wrong_load": 0
+    },
+    "queues": {
+      "tomato.dispatch": 0,
+      "tomato.dispatch.dlq": 0,
+      "tomato.notifications": 0,
+      "tomato.notifications.dlq": 0,
+      "outbox.unpublished": 1
+    }
+  }
+}
+
+PASS: every order assigned, no double assignment, no capacity violation
+
+
+DATABASE
+
+-- orders_by_status
+select status, dispatch_status, count(*) from orders where created_at >= '2026-12-27 05:22:41.184182+00' group by 1,2
+=> DELIVERED|ASSIGNED|300
+
+-- assignments_total_and_distinct_orders
+select count(*), count(distinct a.order_id) from rider_assignments a join orders o on o.id=a.order_id where o.created_at >= '2026-12-27 05:22:41.184182+00'
+=> 300|300
+
+-- orders_with_more_than_one_assignment_ever
+select count(*) from (select a.order_id from rider_assignments a join orders o on o.id=a.order_id where o.created_at >= '2026-12-27 05:22:41.184182+00' group by 1 having count(*)>1) x
+=> 0
+
+-- orders_with_more_than_one_accepted_offer
+select count(*) from (select f.order_id from rider_offers f join orders o on o.id=f.order_id where f.status='ACCEPTED' and o.created_at >= '2026-12-27 05:22:41.184182+00' group by 1 having count(*)>1) x
+=> 0
+
+-- offers_accepted_after_expiry
+select count(*) from rider_offers f join orders o on o.id=f.order_id where o.created_at >= '2026-12-27 05:22:41.184182+00' and f.accepted_at > f.expires_at
+=> 0
+
+-- same_order_offered_twice_to_one_rider
+select count(*) from (select order_id, rider_id from rider_offers f join orders o on o.id=f.order_id where o.created_at >= '2026-12-27 05:22:41.184182+00' group by 1,2 having count(*)>1) x
+=> 0
+
+-- offers_by_status
+select f.status, count(*) from rider_offers f join orders o on o.id=f.order_id where o.created_at >= '2026-12-27 05:22:41.184182+00' group by 1 order by 1
+=> ACCEPTED|300 ; EXPIRED|15 ; REJECTED|21
+
+-- peak_simultaneous_orders_per_rider
+with e as (select a.rider_id, a.assigned_at at, 1 d from rider_assignments a join orders o on o.id=a.order_id where o.created_at >= '2026-12-27 05:22:41.184182+00' union all select a.rider_id, a.completed_at, -1 from rider_assignments a join orders o on o.id=a.order_id where o.created_at >= '2026-12-27 05:22:41.184182+00' and a.completed_at is not null), s as (select sum(d) over (partition by rider_id order by at, d desc rows unbounded preceding) n from e) select max(n) from s
+=> 2
+
+-- riders_with_load_left_or_over_capacity
+select count(*) filter (where active_load<>0), count(*) filter (where active_load>capacity), count(*) from riders where created_at >= '2026-12-27 05:22:41.184182+00'
+=> 0|0|100
+
+-- all_time_orders_with_two_active_assignments
+select count(*) from (select order_id from rider_assignments group by 1 having count(*) filter (where status='ACTIVE')>1) x
+=> 0
+
+-- unpublished_outbox_events
+select count(*) from outbox_events where published_at is null and available_at < now()
+=> 0
+

@@ -1,0 +1,22 @@
+{
+ "tomato.dispatch": {
+  "messages": 0,
+  "durable": true,
+  "consumers": 4
+ },
+ "tomato.dispatch.dlq": {
+  "messages": 0,
+  "durable": true,
+  "consumers": 0
+ },
+ "tomato.notifications": {
+  "messages": 0,
+  "durable": true,
+  "consumers": 1
+ },
+ "tomato.notifications.dlq": {
+  "messages": 0,
+  "durable": true,
+  "consumers": 0
+ }
+}

@@ -1,0 +1,90 @@
+[
+ {
+  "id": "UI-BTN-restaurant",
+  "module": "Restaurant",
+  "name": "Every enabled button does something",
+  "status": "PASS",
+  "note": "36 buttons clicked",
+  "ms": 65863
+ },
+ {
+  "id": "UI-FE-01",
+  "module": "Frontend",
+  "name": "Server error: message and Try again, which works",
+  "status": "PASS",
+  "note": "",
+  "ms": 9415
+ },
+ {
+  "id": "UI-FE-02",
+  "module": "Frontend",
+  "name": "Slow answer shows placeholders",
+  "status": "PASS",
+  "note": "",
+  "ms": 4547
+ },
+ {
+  "id": "UI-FE-03",
+  "module": "Frontend",
+  "name": "Offline: visible message, recovery",
+  "status": "PASS",
+  "note": "",
+  "ms": 10205
+ },
+ {
+  "id": "UI-FE-04",
+  "module": "Frontend",
+  "name": "Script text in a name is shown as text",
+  "status": "PASS",
+  "note": "",
+  "ms": 9747
+ },
+ {
+  "id": "UI-FE-07-failures",
+  "module": "Frontend",
+  "name": "No unexpected console or page errors",
+  "status": "PASS",
+  "note": "",
+  "ms": 0
+ },
+ {
+  "id": "UI-PAGE-restaurant",
+  "module": "Restaurant",
+  "name": "All pages at 390, 820 and 1360 px: no overflow, broken image, unnamed control, dead link, duplicate id",
+  "status": "PASS",
+  "note": "",
+  "ms": 21630
+ },
+ {
+  "id": "UI-RIDE-01",
+  "module": "Rider",
+  "name": "Location unavailable is explained",
+  "status": "PASS",
+  "note": "",
+  "ms": 12551
+ },
+ {
+  "id": "UI-RIDE-02",
+  "module": "Rider",
+  "name": "On duty: one ping about every 5 s, continues after reload, stops off duty",
+  "status": "PASS",
+  "note": "4 pings in 20 s",
+  "ms": 38729
+ },
+ {
+  "id": "UI-TRACK-01",
+  "module": "Live Tracking",
+  "name": "Live page: one stream, closed when leaving, no leftovers after 6 visits",
+  "status": "PASS",
+  "note": "6 opened, 6 closed",
+  "ms": 20341
+ },
+ {
+  "id": "UI-TRACK-02",
+  "module": "Live Tracking",
+  "name": "Two tabs and the restaurant page follow each other without reload",
+  "status": "PASS",
+  "note": "",
+  "ms": 25676
+ }
+]

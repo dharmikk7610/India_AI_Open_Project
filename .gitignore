@@ -1,0 +1,63 @@
+# Environment and secrets
+.env
+.env.*
+!.env.example
+!.env.template
+*.local
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+id_rsa*
+id_ed25519*
+credentials*.json
+service-account*.json
+secrets/
+
+# Java
+target/
+*.class
+*.jar
+*.war
+*.log
+hs_err_pid*
+
+# Node and React
+node_modules/
+dist/
+build/
+coverage/
+.vite/
+*.tsbuildinfo
+npm-debug.log*
+
+# IDE
+.idea/
+.vscode/
+*.iml
+
+# Operating system
+.DS_Store
+Thumbs.db
+
+# Temporary files
+*.tmp
+*.temp
+*.pid
+*.swp
+
+# Database dumps (migrations are plain .sql files and stay included)
+*.dump
+*.sql.gz
+*.rdb
+
+# Test output
+simulator/results/
+frontend/e2e/screenshots/
+
+# Local only: private notes, and the raw test output that is published in evaluator/evidence
+/demo-prep/
+/qa-evidence/
+/GITHUB_SUBMISSION_AUDIT.md
