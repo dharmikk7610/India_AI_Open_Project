@@ -26,9 +26,9 @@ export const OrderBadge = ({ status }: { status: OrderStatus }) => <Pill tone={O
 
 const PAYMENT: Record<PaymentStatus, [keyof typeof STYLE, string]> = {
   PENDING: ['pending', 'Payment pending'],
-  SUCCEEDED: ['success', 'Paid'],
+  SUCCEEDED: ['success', 'Paid (test)'],
   FAILED: ['danger', 'Payment failed'],
-  REFUND_PENDING: ['pending', 'Refund pending'],
+  REFUND_PENDING: ['pending', 'Test refund pending'],
 }
 export function PaymentBadge({ status }: { status: PaymentStatus | null }) {
   const [tone, label] = status ? PAYMENT[status] : (['neutral', 'No payment'] as const)

@@ -1,13 +1,13 @@
 server:
-  port: ${SERVER_PORT:8080}
+  port: ${PORT:${SERVER_PORT:8080}}
   shutdown: graceful
 spring:
   application.name: tomato
   lifecycle.timeout-per-shutdown-phase: 15s
   datasource:
-    url: ${DATABASE_URL:jdbc:postgresql://localhost:5435/tomato}
-    username: ${DATABASE_USERNAME:tomato}
-    password: ${DATABASE_PASSWORD:}
+    url: ${DB_URL:${DATABASE_URL:jdbc:postgresql://localhost:5435/tomato}}
+    username: ${DB_USERNAME:${DATABASE_USERNAME:tomato}}
+    password: ${DB_PASSWORD:${DATABASE_PASSWORD:}}
     hikari:
       maximum-pool-size: ${DATABASE_POOL_SIZE:30}
       connection-timeout: 5000
@@ -77,7 +77,7 @@ tomato:
   location:
     offline-after: 60s
     last-seen-flush-ms: 15000
-    offline-sweep-ms: 5000
+    offline-sweep-ms: ${LOCATION_OFFLINE_SWEEP_MS:5000}
   dispatch:
     offer-ttl: ${DISPATCH_OFFER_TTL:30s}
     initial-radius-meters: ${DISPATCH_INITIAL_RADIUS_M:3000}
@@ -87,7 +87,7 @@ tomato:
     max-offers: ${DISPATCH_MAX_OFFERS:30}
     backoff-initial: 1s
     backoff-max: 15s
-    outbox-poll-ms: 100
+    outbox-poll-ms: ${DISPATCH_OUTBOX_POLL_MS:100}
     reconcile-ms: 10000
   eta:
     average-speed-kmh: ${ETA_AVERAGE_SPEED_KMH:25}

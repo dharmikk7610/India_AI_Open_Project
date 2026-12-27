@@ -23,8 +23,8 @@ export function PaymentPanel({ order }: { order: Order }) {
         <PaymentBadge status={status} />
       </div>
       <div aria-live="polite" className="mt-3 text-sm">
-        {status === 'SUCCEEDED' && <p className="flex items-center gap-2 text-success"><CircleCheck className="size-4" aria-hidden /> {formatMoney(order.total)} received.</p>}
-        {status === 'REFUND_PENDING' && <p>Your refund of {formatMoney(order.total)} is waiting to be processed.</p>}
+        {status === 'SUCCEEDED' && <p className="flex items-center gap-2 text-success"><CircleCheck className="size-4" aria-hidden /> Test payment of {formatMoney(order.total)} confirmed. No real money was charged.</p>}
+        {status === 'REFUND_PENDING' && <p>The test payment of {formatMoney(order.total)} is marked for refund. No real money was charged, so none will be returned.</p>}
         {status === 'FAILED' && <p className="flex items-center gap-2 text-destructive"><TriangleAlert className="size-4" aria-hidden /> The payment failed. Your order is kept, but not yet sent to the kitchen.</p>}
         {status === 'PENDING' && order.status === 'CANCELLED' && <p className="text-muted-foreground">The order was cancelled before payment. Nothing was charged.</p>}
         {status === 'PENDING' && payable && <p className="flex items-center gap-2 text-muted-foreground"><LoaderCircle className="size-4 animate-spin" aria-hidden /> Waiting for the payment provider to confirm {formatMoney(order.total)}.</p>}

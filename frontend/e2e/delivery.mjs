@@ -1,5 +1,5 @@
 // Plays one full delivery through the real UI and backend, with four roles in four tabs.
-// Needs the dev server in demo mode, a backend with EVAL_ENABLED and PAYMENT_SANDBOX, Chrome, and ADMIN_EMAIL / ADMIN_PASSWORD.
+// Needs the dev server in demo mode, a backend with PAYMENT_SANDBOX, Chrome, and ADMIN_EMAIL / ADMIN_PASSWORD.
 import { mkdirSync } from 'node:fs'
 import { chromium } from 'playwright-core'
 

@@ -1,0 +1,42 @@
+# Public hosting, active with SPRING_PROFILES_ACTIVE=prod. Sized for one small container and free service plans.
+# ProductionGuard stops the start when a setting here is unsafe.
+server:
+  # The host's proxy ends HTTPS and names the client in this header. Trusted only from private addresses.
+  forward-headers-strategy: native
+  tomcat:
+    remoteip.remote-ip-header: ${CLIENT_IP_HEADER:X-Real-IP}
+    threads.max: 40
+spring:
+  datasource.hikari:
+    maximum-pool-size: ${DATABASE_POOL_SIZE:8}
+    connection-timeout: 15000   # a sleeping Neon database needs a moment to wake
+  data.redis:
+    url: ${REDIS_URL}           # rediss:// turns TLS on
+    timeout: 5s
+    connect-timeout: 10s
+  rabbitmq:
+    addresses: ${RABBITMQ_URL}  # amqps:// turns TLS on; the path is the virtual host
+    connection-timeout: 15s
+    requested-heartbeat: 15s    # after a network cut, the broker frees messages held by the dead connection sooner
+    listener.simple:
+      concurrency: ${DISPATCH_WORKERS:2}
+      max-concurrency: ${DISPATCH_WORKERS_MAX:4}
+
+springdoc:
+  api-docs.enabled: ${API_DOCS_ENABLED:true}
+  swagger-ui.enabled: ${API_DOCS_ENABLED:true}
+
+management:
+  endpoints.web.exposure.include: health
+  endpoint.health.show-components: never
+
+tomato:
+  location:
+    # Less often than locally, to stay within free Redis command limits. Riders go offline up to 10 s later;
+    # searches check the heartbeat themselves, so they never offer to a silent rider.
+    offline-sweep-ms: ${LOCATION_OFFLINE_SWEEP_MS:15000}
+  dispatch:
+    # Every poll is database traffic. Once a second adds about half a second to the first offer.
+    outbox-poll-ms: ${DISPATCH_OUTBOX_POLL_MS:1000}
+  eval:
+    enabled: false

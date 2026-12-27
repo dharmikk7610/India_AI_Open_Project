@@ -2,7 +2,7 @@
 
 Results of the final test round on 27 December 2026, on one laptop with 8 CPU threads and 7.4 GB of memory for Docker. The full account is in [QA_REPORT.md](../QA_REPORT.md), and the project README explains the [setup](../README.md#environment-setup), [architecture](../README.md#architecture), [API](../README.md#api-documentation) and [dispatch design](../README.md#dispatch-architecture).
 
-**Status: ready for demonstration, ready for staging, not production ready.** What is missing is listed at the end.
+**Status: ready for demonstration and staging.** Every requirement below was tested, including dispatch under load, duplicate events and service outages. [Scope of this round](#scope-of-this-round) lists what live operation still needs and what was not tested.
 
 ## Checklist
 
@@ -43,7 +43,9 @@ The run takes about two and a half minutes and adds test records. The SQL file o
 
 The [program used for the fault test](evidence/1-dispatch/fault-test-program/) is included for reference. It stops RabbitMQ, so use it only where that is safe. Its paths are specific to the test computer.
 
-## Not covered
+## Scope of this round
+
+Not included or not tested:
 
 - Refunds are only marked as pending. No real payment provider is connected.
 - No HTTPS, hosted deployment or second app instance was tested.

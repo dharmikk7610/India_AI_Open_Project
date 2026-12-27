@@ -8,11 +8,11 @@ Tested on 27 December 2026, on the final build. Every functional test of the fir
 |---|---|
 | Demonstration | **READY** |
 | Staging | **READY** |
-| Production | **NOT READY** |
+| Production | **Open:** first needs the settings in section 8 and the open points in section 10 |
 
 - **The evaluator's exact scenario passed:** 100 riders, 300 orders, 2 minutes, zero double assignments.
 - **Live AI support passed** with a free model on OpenRouter. The configured default, `openai/gpt-4o-mini`, is untested: the account has no credits.
-- **Why not production:** no HTTPS, no real payments or refunds, and test settings are switched on (sections 8 and 10).
+- **Required for live operation:** HTTPS, a real payment provider with refunds, and the test settings switched off (sections 8 and 10).
 
 | Result of this round | |
 |---|---|
@@ -209,7 +209,7 @@ Still open from the first audit, all low: tokens cannot be revoked early, regist
 
 BUG-01 was not measured again in this round (see section 5).
 
-## 10. Remaining risks
+## 10. Open points and risks
 
 1. Live AI depends on a free model with daily limits. The default model needs OpenRouter credits and is untested.
 2. Refunds are only marked as pending, and no real payment provider is connected.

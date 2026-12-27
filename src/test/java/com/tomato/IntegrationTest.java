@@ -39,7 +39,8 @@ import org.testcontainers.containers.RabbitMQContainer;
 import org.testcontainers.lifecycle.Startables;
 
 /** Runs the whole application over HTTP against real infrastructure, started once per test JVM. */
-@TestPropertySource(properties = {"tomato.eval.enabled=true", "tomato.ai.api-key=test-key"})
+@TestPropertySource(properties = {"tomato.eval.enabled=true", "tomato.ai.api-key=test-key",
+        "tomato.payment.webhook-secret=" + IntegrationTest.WEBHOOK_SECRET, "tomato.rate-limit.auth-per-minute=10000"})
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 public abstract class IntegrationTest {
     protected static final String WEBHOOK_SECRET = "whsec_aiopen_r2_test";
@@ -47,9 +48,9 @@ public abstract class IntegrationTest {
     protected static final String ADMIN_PASSWORD = "admin-password";
     protected static final FakeLlm LLM = new FakeLlm();
 
-    private static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:16-alpine");
-    private static final GenericContainer<?> REDIS = new GenericContainer<>("redis:7-alpine").withExposedPorts(6379);
-    private static final RabbitMQContainer RABBIT = new RabbitMQContainer("rabbitmq:3-management");
+    protected static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:16-alpine");
+    protected static final GenericContainer<?> REDIS = new GenericContainer<>("redis:7-alpine").withExposedPorts(6379);
+    protected static final RabbitMQContainer RABBIT = new RabbitMQContainer("rabbitmq:3-management");
 
     static {
         Startables.deepStart(POSTGRES, REDIS, RABBIT).join();
@@ -67,10 +68,8 @@ public abstract class IntegrationTest {
         r.add("spring.rabbitmq.username", RABBIT::getAdminUsername);
         r.add("spring.rabbitmq.password", RABBIT::getAdminPassword);
         r.add("tomato.jwt.secret", () -> "test-only-secret-test-only-secret-1234");
-        r.add("tomato.payment.webhook-secret", () -> WEBHOOK_SECRET);
         r.add("tomato.admin.email", () -> ADMIN_EMAIL);
         r.add("tomato.admin.password", () -> ADMIN_PASSWORD);
-        r.add("tomato.rate-limit.auth-per-minute", () -> "10000");
         r.add("tomato.rate-limit.login-per-account-per-minute", () -> "10000");
         r.add("tomato.ai.base-url", LLM::url);
         r.add("tomato.tracking.heartbeat-ms", () -> "2000");

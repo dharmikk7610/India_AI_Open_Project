@@ -26,13 +26,13 @@ All `VITE_` values end up in the browser, so they must never contain a secret.
 
 | Variable | Purpose | Default |
 |---|---|---|
-| `VITE_API_BASE_URL` | Backend address, when it is not the same origin. Also add this site to `CORS_ALLOWED_ORIGINS` on the backend and to `connect-src` in [nginx.conf](nginx.conf) | empty: same origin |
+| `VITE_API_BASE_URL` | Backend address, when it is not the same origin. Also add this site to `CORS_ALLOWED_ORIGINS` on the backend, and the backend to `connect-src` in [nginx.conf](nginx.conf) or [vercel.json](vercel.json) | empty: same origin |
 | `VITE_DEMO_MODE` | Demo logins and simulated rider GPS | `false` |
 | `BACKEND_URL` | Where the development server forwards `/api` | `http://localhost:8080` |
 
 ## Try a whole delivery
 
-The quickest way is demo mode: set `VITE_DEMO_MODE=true` for development, or `WEB_DEMO_MODE=true` in the parent `.env` for Docker (then rebuild `web`). The backend needs `EVAL_ENABLED=true` and `PAYMENT_SANDBOX=true`.
+The quickest way is demo mode: set `VITE_DEMO_MODE=true` for development, or `WEB_DEMO_MODE=true` in the parent `.env` for Docker (then rebuild `web`). The backend needs `PAYMENT_SANDBOX=true`. The demo accounts are ordinary new accounts with random passwords.
 
 1. On the login page, choose **Create demo accounts**. Open one browser tab per role; each tab keeps its own login.
 2. As the rider, switch to on duty.
@@ -77,6 +77,6 @@ These are missing in the backend, and the app says so instead of inventing value
 
 ## Good to know
 
-- Browsers share the location only on `https://` or `localhost`. A deployment needs TLS in front of the web container.
+- Browsers share the location only on `https://` or `localhost`. A deployment with the web container needs TLS in front of it. Vercel provides it: see the [deployment guide](../FREE_DEPLOYMENT_GUIDE.md).
 - Phones pause web pages in the background, so riders must keep the page open. A production rider app would be native.
 - Map tiles come from OpenStreetMap's public servers, whose policy does not allow heavy use. Use a tile provider for real traffic.

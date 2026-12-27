@@ -10,11 +10,11 @@ Built with Spring Boot, React, PostgreSQL, Redis GEO and RabbitMQ.
 
 ## Contents
 
-[Overview](#project-overview) · [Features](#key-features) · [Architecture](#architecture) · [Technology](#technology-stack) · [Structure](#project-structure) · [Prerequisites](#prerequisites) · [Setup](#environment-setup) · [Docker](#docker-setup) · [API](#api-documentation) · [Order lifecycle](#order-lifecycle) · [Dispatch](#dispatch-architecture) · [Testing](#testing) · [Performance](#performance-and-reliability) · [Limitations](#known-limitations) · [Security](#security) · [QA evidence](#qa-and-evaluator-documentation) · [License](#license)
+[Overview](#project-overview) · [Features](#key-features) · [Architecture](#architecture) · [Technology](#technology-stack) · [Structure](#project-structure) · [Prerequisites](#prerequisites) · [Setup](#environment-setup) · [Docker](#docker-setup) · [Free deployment](#free-deployment) · [API](#api-documentation) · [Order lifecycle](#order-lifecycle) · [Dispatch](#dispatch-architecture) · [Testing](#testing) · [Performance](#performance-and-reliability) · [Limitations](#known-limitations) · [Security](#security) · [QA evidence](#qa-and-evaluator-documentation) · [License](#license)
 
 ## Project overview
 
-Tomato connects customers, restaurants, riders and operations staff in one food delivery platform, designed for about 50,000 orders a day in one city. It has a Spring Boot backend and a [React web app](frontend/README.md).
+Tomato connects customers, restaurants, riders and operations staff in one food delivery platform, designed for about 50,000 orders a day in one city. A modular Spring Boot backend handles ordering, asynchronous rider dispatch and real-time tracking, and a [React web app](frontend/README.md) serves all four roles.
 
 Its core is rider dispatch: when a restaurant marks an order `READY`, the nearest free rider is offered the delivery and has 30 seconds to accept it. The system is built so that:
 
@@ -24,12 +24,23 @@ Its core is rider dispatch: when a restaurant marks an order `READY`, the neares
 - dispatch events survive a crash of the application or of RabbitMQ;
 - AI support has no access to anything but the caller's own order data, and cannot change it.
 
+The dispatch guarantees were tested under load and with deliberate faults:
+
+| Tested | Result |
+|---|---|
+| 100 riders and 300 orders in 2 minutes | 300 of 300 delivered, no double assignment |
+| The same load with 3,790 duplicate events and a RabbitMQ stop | 300 of 300 delivered, no double assignment |
+| Outages of Redis, RabbitMQ, PostgreSQL and the application | 9 of 9 recovery tests passed |
+| Automated backend tests | 91 of 91 passed |
+
+The load ran on one laptop. [Performance and reliability](#performance-and-reliability) has the timings and test conditions.
+
 ## Key features
 
 - **Accounts:** registration and login with JWT, for customers, restaurants, riders and admins.
 - **Restaurants:** profile, menu, search and popular dishes.
 - **Ordering:** idempotent orders, history and ratings.
-- **Payments:** signed webhook with replay protection. No real payment provider is connected.
+- **Payments:** signed webhook with replay protection. Payment processing currently uses sandbox/mock functionality. No real-money payment gateway or settlement integration is configured.
 - **Riders:** duty status, capacity, offers and deliveries.
 - **Location:** live positions and nearest-rider search with Redis GEO.
 - **Dispatch:** asynchronous through RabbitMQ, with concurrency-safe assignment.
@@ -241,20 +252,20 @@ npm run dev
 | API documentation (Swagger UI) | http://localhost:8080/docs | same |
 | Readiness | http://localhost:8080/actuator/health/readiness | same |
 
-To play a whole delivery with demo accounts, follow the [web app guide](frontend/README.md#try-a-whole-delivery). It needs `EVAL_ENABLED=true`, which is off in the example file.
+To play a whole delivery with demo accounts, follow the [web app guide](frontend/README.md#try-a-whole-delivery). It needs `WEB_DEMO_MODE=true` (Docker) or `VITE_DEMO_MODE=true` (development server), and `PAYMENT_SANDBOX=true`.
 
 ### Configuration
 
 | Variable | Purpose | Default |
 |---|---|---|
-| `DATABASE_URL`, `DATABASE_USERNAME`, `DATABASE_PASSWORD` | PostgreSQL (JDBC URL) | local compose database |
+| `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` | PostgreSQL (JDBC URL). `DATABASE_URL`, `DATABASE_USERNAME` and `DATABASE_PASSWORD` also work; Docker Compose uses these | local compose database |
 | `REDIS_HOST`, `REDIS_PORT` | Redis | `localhost`, `6381` |
 | `RABBITMQ_HOST`, `RABBITMQ_PORT`, `RABBITMQ_USERNAME`, `RABBITMQ_PASSWORD` | RabbitMQ | `localhost`, `5673` |
 | `JWT_SECRET` | Signs access tokens; at least 32 bytes, or the app refuses to start | required |
 | `PAYMENT_WEBHOOK_SECRET` | Verifies payment webhooks | required |
 | `PAYMENT_WEBHOOK_TOLERANCE` | Accepted age of a webhook signature | `5m` |
 | `ORDER_AUTO_ACCEPT_ON_PAYMENT` | Payment moves the order to `ACCEPTED` by itself | `true` |
-| `EVAL_ENABLED` | Enables `/api/eval/actors`. Keep it off in production | `false` |
+| `EVAL_ENABLED` | Enables `/api/eval/actors`, which the simulator needs. Always off in the production profile | `false` |
 | `RATE_LIMIT_LOGIN` | Logins allowed per account and minute, wherever they come from | `20` |
 | `PAYMENT_SANDBOX` | Lets customers simulate the provider's answer. Keep it off in production | `false` |
 | `CORS_ALLOWED_ORIGINS` | Web origins that may call the API directly, separated by commas. Not needed behind the web container | none |
@@ -280,14 +291,35 @@ There is one Compose file. The environments differ in their settings:
 
 | Setting | Development | Staging, evaluation | Production |
 |---|---|---|---|
-| `EVAL_ENABLED` | `true` if you want demo accounts | `true` | `false` |
+| `EVAL_ENABLED` | `true` for the simulator | `true` | `false` |
 | `PAYMENT_SANDBOX` | `true` | `true` | `false` |
 | `WEB_DEMO_MODE` | optional | optional | `false` |
 | Secrets | your own values in `.env` | own values | a secret store |
 | HTTPS | not needed on localhost | recommended | required, in front of the web container |
 | API port | open | internal network only | not published |
 
-The production column describes what is needed. No production deployment has been built or tested.
+The production column lists the settings for live operation. The next section covers a public demo with test payments.
+
+## Free deployment
+
+The project is configured for a public demo on free plans, and the production image has run locally against the real Neon, Upstash and CloudAMQP services. Hosting it on Railway and Vercel is the next step.
+
+| Part | Service | Connection |
+|---|---|---|
+| Web app | Vercel | calls the backend over HTTPS |
+| Backend with the RabbitMQ consumers | Railway | [Dockerfile](Dockerfile), [railway.json](railway.json) |
+| PostgreSQL | Neon | TLS, direct address |
+| Redis GEO | Upstash, or a Redis service on Railway | TLS |
+| RabbitMQ | CloudAMQP | TLS |
+
+- [Free deployment guide](FREE_DEPLOYMENT_GUIDE.md): free limits, steps for each service, and an online checklist
+- [Environment variables](DEPLOYMENT_ENV_TEMPLATE.md) for Railway and Vercel
+- [Cloud integration report](PHASE_2_INTEGRATION_REPORT.md): Tomato running locally against the real Neon, Upstash and CloudAMQP services
+- [Production readiness report](PRODUCTION_READINESS_REPORT.md): test results, hosting costs, and requirements for live operation
+
+`SPRING_PROFILES_ACTIVE=prod` turns on the [production settings](src/main/resources/application-prod.yml). The backend then keeps the evaluation endpoint off, and refuses to start with weak or public secrets or an open CORS setting.
+
+The free allowances cover demos, not permanent hosting: Neon's free hours last about 16 days of continuous running a month.
 
 ## API documentation
 
@@ -453,11 +485,12 @@ An offer that belongs to another rider gets `403`.
 
 ## Testing
 
-Latest results, from the [QA report](QA_REPORT.md) of 27 December 2026:
+Latest results. The first two suites were repeated after the deployment changes; the rest is from the [QA report](QA_REPORT.md) of 27 December 2026. Tests with the production profile are in the [readiness report](PRODUCTION_READINESS_REPORT.md).
 
 | Suite | Command | Result |
 |---|---|---|
-| Backend | `./mvnw test` | 83 of 83 |
+| Backend | `./mvnw test` | 91 of 91; 8 optional cloud tests are skipped |
+| Cloud services | see the [integration report](PHASE_2_INTEGRATION_REPORT.md) | 8 of 8 |
 | Frontend unit tests | `cd frontend && npm test` | 13 of 13 |
 | Browser test, whole delivery | `cd frontend && npm run e2e` | 25 of 25 steps |
 | Payment webhook security | `./mvnw test -Dtest=PaymentTest`, and the program below | 25 of 25 in the QA round |
@@ -473,7 +506,7 @@ The concurrency tests are in [DispatchTest](src/test/java/com/tomato/dispatch/Di
 
 ### Browser
 
-The browser test needs a running backend with `EVAL_ENABLED=true` and `PAYMENT_SANDBOX=true`, the development server with `VITE_DEMO_MODE=true`, Chrome, and `ADMIN_EMAIL` and `ADMIN_PASSWORD` in the environment.
+The browser test needs a running backend with `PAYMENT_SANDBOX=true`, the development server with `VITE_DEMO_MODE=true`, Chrome, and `ADMIN_EMAIL` and `ADMIN_PASSWORD` in the environment.
 
 ### Payment webhook
 
@@ -518,10 +551,10 @@ In separate tests, Redis, RabbitMQ, PostgreSQL and the application were each sto
 ## Known limitations
 
 - **Payment provider:** none is connected. Payments come from signed test events or the sandbox.
-- **HTTPS and hosting:** there is no TLS setup and no hosted deployment. Browsers share GPS only over HTTPS or on localhost.
+- **HTTPS and hosting:** the project runs locally and is not hosted yet. The Docker setup has no TLS of its own, and browsers share GPS only over HTTPS or on localhost.
 - **AI provider:** live answers need an `AI_API_KEY`. Live tests used the free model `nvidia/nemotron-3.5-super-vl:free`, which has daily limits; the default model, `openai/gpt-4o-mini`, was not tested live.
 - **Prices without a menu:** a restaurant that has not published a menu accepts item prices from the request, as in the assignment's example. Delivery fees, taxes and rider earnings are not modelled.
-- **Client addresses:** the API trusts `X-Forwarded-For` from private networks, for the web container. In production, publish only the web port; otherwise the login rate limit can be bypassed on the API port.
+- **Client addresses:** the API trusts `X-Forwarded-For` from private networks, for the web container. In production, publish only the web port; otherwise the login rate limit can be bypassed on the API port. The production profile reads `X-Real-IP` instead, which the host sets.
 - **Refunds:** `REFUND_PENDING` only marks the payment; no provider is called.
 - **Vanished riders:** if a rider goes offline after accepting, the order is not reassigned automatically. An admin can cancel it.
 - **ETA:** uses straight-line distance and an average speed, not live traffic. A rider's other delivery is not included. `TRAFFIC_DELAY` is therefore inferred from slow progress and has low confidence.
@@ -538,13 +571,14 @@ In separate tests, Redis, RabbitMQ, PostgreSQL and the application were each sto
 - **Idempotency:** a unique key per customer prevents duplicate orders; a unique event ID prevents duplicate payments.
 - **Rate limits:** on registration, login and AI support.
 - **Secrets:** read from environment variables only. `.env` is ignored by Git, and `.env.example` contains no real secrets.
+- **Production profile:** stops at startup when a secret is weak or public, or CORS is open.
 
-Before any production use, switch off `EVAL_ENABLED` and `PAYMENT_SANDBOX`, replace the webhook secret, add HTTPS and stop publishing the API port. The [QA report](QA_REPORT.md#8-production-configuration-review) has the full list.
+For live operation, switch off `EVAL_ENABLED` and `PAYMENT_SANDBOX`, replace the webhook secret, add HTTPS and stop publishing the API port. The [QA report](QA_REPORT.md#8-production-configuration-review) has the full list.
 
 ## QA and evaluator documentation
 
 - [Evidence index](evaluator/README.md): each requirement with its result and the raw output
-- [QA report](QA_REPORT.md): test conditions, results, fixed bugs and remaining risks
+- [QA report](QA_REPORT.md): test conditions, results, fixed bugs and open points
 - [Dispatch run](evaluator/evidence/1-dispatch/dispatch-exact.txt) and [fault run](evaluator/evidence/1-dispatch/dispatch-faults.txt): full simulator output and database checks
 - [Web app guide](frontend/README.md)
 

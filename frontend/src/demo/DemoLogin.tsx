@@ -2,7 +2,7 @@ import { useMutation } from '@tanstack/react-query'
 import { FlaskConical } from 'lucide-react'
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
-import { ApiError, errorMessage } from '@/services/api/errors'
+import { errorMessage } from '@/services/api/errors'
 import { useAuthStore } from '@/stores/authStore'
 import { createDemoAccounts, loadDemoAccounts } from './demoAccounts'
 
@@ -31,8 +31,7 @@ export function DemoLogin() {
       </Button>
       {create.error && (
         <p role="alert" className="mt-2 text-sm text-destructive">
-          {create.error instanceof ApiError && create.error.status === 404
-            ? 'This backend does not allow demo accounts. Start it with EVAL_ENABLED=true.' : errorMessage(create.error)}
+          {errorMessage(create.error)}
         </p>
       )}
     </section>
