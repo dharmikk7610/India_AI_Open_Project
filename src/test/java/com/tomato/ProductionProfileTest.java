@@ -44,6 +44,13 @@ class ProductionProfileTest extends IntegrationTest {
         return new Actor(r.uuid("id"), r.body().get("token").asText());
     }
 
+    /** From its own address: logins of earlier test classes count towards this class's low limit. */
+    @Override
+    protected Actor admin() {
+        return new Actor(null, post("/api/auth/login", null, Map.of("email", ADMIN_EMAIL, "password", ADMIN_PASSWORD),
+                "X-Real-IP", randomAddress()).body().get("token").asText());
+    }
+
     private static String randomAddress() {
         var random = ThreadLocalRandom.current();
         return "203.0." + random.nextInt(256) + "." + random.nextInt(1, 255);

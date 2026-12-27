@@ -21,7 +21,7 @@ import org.springframework.web.bind.annotation.RestController;
 @SecurityRequirements
 @RestController
 @RequestMapping("/api/eval")
-@ConditionalOnProperty("tomato.eval.enabled")
+@ConditionalOnProperty(name = "tomato.eval.enabled", havingValue = "true")
 @RequiredArgsConstructor
 class EvalController {
     record Near(@NotNull @DecimalMin("-85") @DecimalMax("85") Double lat,

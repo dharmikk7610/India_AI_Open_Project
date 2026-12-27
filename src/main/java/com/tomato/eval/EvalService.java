@@ -26,7 +26,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 /** Creates real accounts for automated evaluation. Not loaded unless EVAL_ENABLED=true. */
 @Service
-@ConditionalOnProperty("tomato.eval.enabled")
+@ConditionalOnProperty(name = "tomato.eval.enabled", havingValue = "true")
 @RequiredArgsConstructor
 class EvalService {
     record RiderActor(UUID id, String token, int capacity) {}

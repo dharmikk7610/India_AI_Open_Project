@@ -39,4 +39,5 @@ tomato:
     # Every poll is database traffic. Once a second adds about half a second to the first offer.
     outbox-poll-ms: ${DISPATCH_OUTBOX_POLL_MS:1000}
   eval:
-    enabled: false
+    # Off unless the deployment is being evaluated. When on, anyone can create accounts and receive their tokens.
+    enabled: ${EVAL_ENABLED:false}
