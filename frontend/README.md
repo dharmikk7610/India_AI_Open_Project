@@ -77,6 +77,6 @@ These are missing in the backend, and the app says so instead of inventing value
 
 ## Good to know
 
-- Browsers share the location only on `https://` or `localhost`. A deployment with the web container needs TLS in front of it. Vercel provides it: see the [deployment guide](../FREE_DEPLOYMENT_GUIDE.md).
+- Browsers share the location only on `https://` or `localhost`. A deployment with the web container needs TLS in front of it. Vercel provides it: see the [deployment guide](../docs/DEPLOYMENT_GUIDE.md).
 - Phones pause web pages in the background, so riders must keep the page open. A production rider app would be native.
 - Map tiles come from OpenStreetMap's public servers, whose policy does not allow heavy use. Use a tile provider for real traffic.

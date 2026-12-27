@@ -4,13 +4,25 @@
 
 Built with Spring Boot, React, PostgreSQL, Redis GEO and RabbitMQ.
 
-![Java 21](https://img.shields.io/badge/Java-21-orange) ![Spring Boot 3.5](https://img.shields.io/badge/Spring%20Boot-3.5-6DB33F) ![React 19](https://img.shields.io/badge/React-19-61DAFB) ![PostgreSQL 16](https://img.shields.io/badge/PostgreSQL-16-4169E1)
+![Java 21](https://img.shields.io/badge/Java-21-orange) ![Spring Boot 3.5](https://img.shields.io/badge/Spring%20Boot-3.5-6DB33F) ![React 19](https://img.shields.io/badge/React-19-61DAFB) ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1)
 
+## Live demo
 
+| | Address |
+|---|---|
+| Web app | https://tomato-ivory.vercel.app |
+| Backend health | https://happy-joy-production-65e19941.up.railway.app/actuator/health |
+| API documentation | https://happy-joy-production-65e19941.up.railway.app/docs |
+
+The demo runs on free plans with one backend instance and test payments, so it may be offline at times. The web app reaches the backend; a complete delivery has been tested locally, but not on the hosted setup yet.
 
 ## Contents
 
-[Overview](#project-overview) · [Features](#key-features) · [Architecture](#architecture) · [Technology](#technology-stack) · [Structure](#project-structure) · [Prerequisites](#prerequisites) · [Setup](#environment-setup) · [Docker](#docker-setup) · [Free deployment](#free-deployment) · [API](#api-documentation) · [Order lifecycle](#order-lifecycle) · [Dispatch](#dispatch-architecture) · [Testing](#testing) · [Performance](#performance-and-reliability) · [Limitations](#known-limitations) · [Security](#security) · [QA evidence](#qa-and-evaluator-documentation) · [License](#license)
+[Problem](#problem-statement) · [Overview](#project-overview) · [Features](#key-features) · [Architecture](#architecture) · [Technology](#technology-stack) · [Structure](#project-structure) · [Setup](#environment-setup) · [Docker](#docker-setup) · [Demo mode](#demo-mode) · [Deployment](#deployment-and-cicd) · [API](#api-documentation) · [Dispatch](#dispatch-architecture) · [Testing](#testing) · [Performance](#performance-and-reliability) · [Limitations](#known-limitations) · [Security](#security) · [Documentation](#documentation) · [License](#license)
+
+## Problem statement
+
+In food delivery, many orders become ready at the same time while riders keep moving. The system must quickly find a nearby rider for each order, even when messages arrive twice, riders do not answer, or a server fails. Typical failures are two riders sent to one order, riders with too many orders, lost orders and payments counted twice. Tomato is built to rule these out.
 
 ## Project overview
 
@@ -24,14 +36,14 @@ Its core is rider dispatch: when a restaurant marks an order `READY`, the neares
 - dispatch events survive a crash of the application or of RabbitMQ;
 - AI support has no access to anything but the caller's own order data, and cannot change it.
 
-The dispatch guarantees were tested under load and with deliberate faults:
+The dispatch guarantees were tested under load and with deliberate faults, **on a local computer, not on the hosted demo**:
 
 | Tested | Result |
 |---|---|
 | 100 riders and 300 orders in 2 minutes | 300 of 300 delivered, no double assignment |
 | The same load with 3,790 duplicate events and a RabbitMQ stop | 300 of 300 delivered, no double assignment |
 | Outages of Redis, RabbitMQ, PostgreSQL and the application | 9 of 9 recovery tests passed |
-| Automated backend tests | 91 of 91 passed |
+| Automated backend tests | 93 of 93 passed |
 
 The load ran on one laptop. [Performance and reliability](#performance-and-reliability) has the timings and test conditions.
 
@@ -73,109 +85,23 @@ flowchart LR
   S --> LLM[OpenRouter]
 ```
 
-| Part | Role |
-|---|---|
-| Frontend | React app served by nginx, which forwards `/api` to the backend on the same origin |
-| Backend | REST API, order rules, payments and background workers in one Spring Boot application |
-| PostgreSQL | All lasting data, row locks and constraints |
-| Redis | Live positions, heartbeats, dispatch leases, rate limits, and fan-out of tracking updates |
-| RabbitMQ | Dispatch and notification queues, with dead-letter queues |
-| Authentication | Stateless JWT; the role is checked per route and ownership per record |
-| Dispatch worker | Consumes order events, finds riders and creates offers |
-| Realtime tracking | One SSE stream per open tracking page |
-| AI integration | Spring AI with OpenRouter or any OpenAI-compatible API; optional |
+- **PostgreSQL** holds all lasting data. Row locks and unique indexes prevent double assignments even if the application has a bug.
+- **Redis** holds live positions, heartbeats and rate limits.
+- **RabbitMQ** carries dispatch and notification events, with dead-letter queues.
+- **The outbox** saves each event together with the change that caused it, so a crash cannot lose it.
 
-### Database
-
-The schema is in [db/migration](src/main/resources/db/migration).
-
-```mermaid
-erDiagram
-  users ||--o| customers : is
-  users ||--o| restaurants : is
-  users ||--o| riders : is
-  customers ||--o{ orders : places
-  restaurants ||--o{ orders : receives
-  restaurants ||--o{ menu_items : sells
-  orders ||--|{ order_items : contains
-  orders ||--o| order_ratings : "rated by"
-  orders ||--|| payments : "paid by"
-  orders ||--o{ order_status_history : records
-  orders ||--o{ rider_offers : generates
-  orders ||--o{ dispatch_attempts : logs
-  orders ||--o{ outbox_events : publishes
-  riders ||--o{ rider_offers : receives
-  rider_offers ||--o| rider_assignments : becomes
-```
-
-`webhook_events` and `notifications` complete the set. These constraints hold even if the application has a bug:
-
-| Rule | Enforced by |
-|---|---|
-| One rider per order | partial unique index `ux_assignment_one_per_order` |
-| One open offer per order | partial unique index `ux_offer_one_pending_per_order` |
-| A rider is offered an order at most once | unique `(order_id, rider_id)` |
-| Load within capacity | check `ck_rider_load` |
-| One order per idempotency key and customer | unique `(customer_id, idempotency_key)` |
-| A webhook event is processed once | unique `provider_event_id` |
-
-### Location scaling
-
-A ping is one Lua script in Redis: it updates the GEO index, the heartbeat and the latest position, and publishes to live trackers. PostgreSQL is not touched. `last_seen_at` is written in one batch every 15 seconds, so 1,000 riders cause 200 Redis calls per second and one database batch per 15 seconds, instead of 200 database writes per second.
-
-Riders without a ping for 60 seconds are removed from the index and marked `OFFLINE`. Searches check the heartbeat too, so a stale rider is never picked between sweeps. If Redis loses its data, riders whose stored `last_seen_at` is older than 90 seconds are marked `OFFLINE` as well.
-
-### Live tracking and ETA
-
-`GET /api/orders/{id}/track` is a Server-Sent Events stream with the events `snapshot`, `assigned`, `location`, `status`, `eta` and `heartbeat`:
-
-```
-event: location
-id: 1042-1767225600000
-data: {"orderId":"…","riderId":"…","lat":23.0225,"lng":72.5714,"etaMinutes":12,"status":"PICKED_UP","locationAt":"…"}
-```
-
-```bash
-curl -N localhost:8080/api/orders/<order id>/track -H 'Authorization: Bearer <jwt>'
-```
-
-Browsers' `EventSource` cannot send headers, so this one route also accepts `?access_token=`. A client that reconnects with `Last-Event-ID` receives the statuses it missed, then a new snapshot. The stream closes after delivery or cancellation. Redis pub/sub carries updates between application instances, and the heartbeat repairs anything a lost message left out.
-
-The ETA is straight-line distance × 1.3 for roads ÷ 25 km/h, both configurable, recalculated on every ping:
-
-| Status | ETA |
-|---|---|
-| `ACCEPTED` | remaining preparation time + 2 min handover + restaurant to customer |
-| `READY` with a rider | rider to restaurant + 2 min handover + restaurant to customer |
-| `PICKED_UP` | rider to customer |
-
-If the order is unpaid, has no rider yet, or the rider's position is older than 60 seconds, `etaMinutes` is `null` rather than a guess.
-
-### AI support
-
-```bash
-curl -X POST localhost:8080/api/support/ask -H 'Authorization: Bearer <jwt>' -H 'Content-Type: application/json' \
-  -d '{"order_id":"<uuid>","question":"Where is my order?"}'
-```
-
-The model gets five read-only tools: `getOrderDetails`, `getOrderStatus`, `getRiderLocation`, `getOrderETA` and `getDelayInformation`. It has no tool that changes anything.
-
-- **Ownership:** checked before the model is called and again inside every tool, using the caller's identity from the token. No prompt can reach someone else's order.
-- **Grounding:** an answer given without a successful tool call is thrown away. The response also carries the `facts` read directly from the system.
-- **Fallback:** without a key, or when the provider fails or takes longer than 20 seconds, the answer is built from the same facts and marked `"source": "FALLBACK"`.
-
-Delay reasons are calculated from recorded timestamps, not by the model. Each stage is compared with its expected duration and the largest overrun is reported with evidence and a confidence. The model only puts the result into words. Admins can read it at `GET /api/admin/orders/{id}/delay`.
+The [project overview](docs/PROJECT_OVERVIEW.md) describes the parts, the modules, the database and the reasons for the main decisions.
 
 ## Technology stack
 
 | Area | Technology |
 |---|---|
 | Backend | Java 21, Spring Boot 3.5.16, Spring Security, Spring AI 1.1.8, springdoc-openapi 2.8.17 |
-| Data | PostgreSQL 16, Flyway, JPA/Hibernate, JDBC |
-| Messaging and live data | RabbitMQ 3, Redis 7 |
+| Data | PostgreSQL 16 in Docker Compose and the automated tests, PostgreSQL 18.7 on Neon for the hosted demo; Flyway, JPA/Hibernate, JDBC |
+| Messaging and live data | RabbitMQ 3 and Redis 7 locally; CloudAMQP and Upstash for the hosted demo |
 | Frontend | React 19.3, TypeScript 7.1, Vite 8.4, Tailwind CSS 4.3, TanStack Query 5, Leaflet 1.9 |
 | Tests | JUnit, Testcontainers 1.21, Vitest 5.1, Playwright 1.66 |
-| Delivery | Docker Compose, nginx, GitHub Actions |
+| Delivery | Docker Compose, nginx, GitHub Actions, Railway, Vercel |
 
 ## Project structure
 
@@ -187,7 +113,8 @@ frontend/src/               web app: pages, components, services, hooks, stores
 frontend/e2e/               browser test of a whole delivery
 simulator/simulate.mjs      load simulator with riders, restaurants and customers
 evaluator/                  test evidence and demo programs
-.github/workflows/ci.yml    backend and frontend checks
+.github/workflows/          CI checks and deployment
+docs/                       overview, phases and deployment guide
 docker-compose.yml          the whole stack
 ```
 
@@ -252,7 +179,7 @@ npm run dev
 | API documentation (Swagger UI) | http://localhost:8080/docs | same |
 | Readiness | http://localhost:8080/actuator/health/readiness | same |
 
-To play a whole delivery with demo accounts, follow the [web app guide](frontend/README.md#try-a-whole-delivery). It needs `WEB_DEMO_MODE=true` (Docker) or `VITE_DEMO_MODE=true` (development server), and `PAYMENT_SANDBOX=true`.
+To play a whole delivery with demo accounts, use [demo mode](#demo-mode).
 
 ### Configuration
 
@@ -262,10 +189,10 @@ To play a whole delivery with demo accounts, follow the [web app guide](frontend
 | `REDIS_HOST`, `REDIS_PORT` | Redis | `localhost`, `6381` |
 | `RABBITMQ_HOST`, `RABBITMQ_PORT`, `RABBITMQ_USERNAME`, `RABBITMQ_PASSWORD` | RabbitMQ | `localhost`, `5673` |
 | `JWT_SECRET` | Signs access tokens; at least 32 bytes, or the app refuses to start | required |
-| `PAYMENT_WEBHOOK_SECRET` | Verifies payment webhooks | required |
+| `PAYMENT_WEBHOOK_SECRET` | Verifies payment webhooks. `.env.example` has the value from the assignment; the production profile accepts that value only while `EVAL_ENABLED=true` | required |
 | `PAYMENT_WEBHOOK_TOLERANCE` | Accepted age of a webhook signature | `5m` |
 | `ORDER_AUTO_ACCEPT_ON_PAYMENT` | Payment moves the order to `ACCEPTED` by itself | `true` |
-| `EVAL_ENABLED` | Enables `/api/eval/actors`, which the simulator needs. Always off in the production profile | `false` |
+| `EVAL_ENABLED` | Enables `/api/eval/actors`, which the evaluator and the simulator need. Works in every profile, only when it is exactly `true` | `false` |
 | `RATE_LIMIT_LOGIN` | Logins allowed per account and minute, wherever they come from | `20` |
 | `PAYMENT_SANDBOX` | Lets customers simulate the provider's answer. Keep it off in production | `false` |
 | `CORS_ALLOWED_ORIGINS` | Web origins that may call the API directly, separated by commas. Not needed behind the web container | none |
@@ -291,141 +218,76 @@ There is one Compose file. The environments differ in their settings:
 
 | Setting | Development | Staging, evaluation | Production |
 |---|---|---|---|
-| `EVAL_ENABLED` | `true` for the simulator | `true` | `false` |
+| `EVAL_ENABLED` | `true` for the simulator | `true` | `false`, except [during an evaluation](docs/DEPLOYMENT_GUIDE.md#evaluation-mode) |
 | `PAYMENT_SANDBOX` | `true` | `true` | `false` |
 | `WEB_DEMO_MODE` | optional | optional | `false` |
-| Secrets | your own values in `.env` | own values | a secret store |
+| Secrets | your own values in `.env` | own values; the webhook secret from the assignment | a secret store; a private webhook secret, except during an evaluation |
 | HTTPS | not needed on localhost | recommended | required, in front of the web container |
 | API port | open | internal network only | not published |
 
-The production column lists the settings for live operation. The next section covers a public demo with test payments.
+The production column lists the settings for live operation. The hosted demo uses test payments and demo mode instead.
 
-## Free deployment
+## Demo mode
 
-The project is configured for a public demo on free plans, and the production image has run locally against the real Neon, Upstash and CloudAMQP services. Hosting it on Railway and Vercel is the next step.
+Demo mode makes it easy to play all roles. It does not replace the backend: accounts, orders, dispatch and tracking run through the real API.
+
+| Simulated | How |
+|---|---|
+| People | "Create demo accounts" on the login page registers ordinary accounts with random passwords |
+| Rider movement | The position is simulated, **not real GPS**, and sent to the real API |
+| Payment | A sandbox answer, controlled by `PAYMENT_SANDBOX` on the backend |
+
+A banner on every page says so. Turn it on with `WEB_DEMO_MODE=true` (Docker) or `VITE_DEMO_MODE=true` (development server); the backend needs `PAYMENT_SANDBOX=true`. The [web app guide](frontend/README.md#try-a-whole-delivery) walks through a whole delivery.
+
+## Deployment and CI/CD
+
+The demo is hosted on free plans:
 
 | Part | Service | Connection |
 |---|---|---|
 | Web app | Vercel | calls the backend over HTTPS |
 | Backend with the RabbitMQ consumers | Railway | [Dockerfile](Dockerfile), [railway.json](railway.json) |
 | PostgreSQL | Neon | TLS, direct address |
-| Redis GEO | Upstash, or a Redis service on Railway | TLS |
+| Redis GEO | Upstash | TLS |
 | RabbitMQ | CloudAMQP | TLS |
 
-- [Free deployment guide](FREE_DEPLOYMENT_GUIDE.md): free limits, steps for each service, and an online checklist
-- [Environment variables](DEPLOYMENT_ENV_TEMPLATE.md) for Railway and Vercel
-- [Cloud integration report](PHASE_2_INTEGRATION_REPORT.md): Tomato running locally against the real Neon, Upstash and CloudAMQP services
-- [Production readiness report](PRODUCTION_READINESS_REPORT.md): test results, hosting costs, and requirements for live operation
+- **CI:** [ci.yml](.github/workflows/ci.yml) runs the backend and frontend tests and the production build on every push and pull request.
+- **CD:** [CD.yml](.github/workflows/CD.yml) is meant to deploy `main` to Railway and Vercel after CI has passed, and to check both addresses. **Pending:** it is written, but its first deployment has not been run yet.
 
-`SPRING_PROFILES_ACTIVE=prod` turns on the [production settings](src/main/resources/application-prod.yml). The backend then keeps the evaluation endpoint off, and refuses to start with weak or public secrets or an open CORS setting.
+`SPRING_PROFILES_ACTIVE=prod` turns on the [production settings](src/main/resources/application-prod.yml). The backend then refuses to start with weak or public secrets or an open CORS setting. `EVAL_ENABLED=true` switches on the evaluation endpoint and allows the public webhook secret of the assignment; the guide explains the [evaluation mode](docs/DEPLOYMENT_GUIDE.md#evaluation-mode).
 
-The free allowances cover demos, not permanent hosting: Neon's free hours last about 16 days of continuous running a month.
+The free allowances cover demos, not permanent hosting: Neon's free hours last about 16 days of continuous running a month. The [deployment guide](docs/DEPLOYMENT_GUIDE.md) has the limits, the setup, the variables and help with problems.
 
 ## API documentation
 
-`/docs` has every schema and status code. The main routes:
+- **Hosted:** [Swagger UI](https://happy-joy-production-65e19941.up.railway.app/docs) with every schema and status code
+- **Local:** http://localhost:8080/docs
+- **Overview:** [main routes](docs/PROJECT_OVERVIEW.md#important-api-endpoints), with examples for login, orders, the signed payment webhook and errors
 
-| Route | Who | Purpose |
-|---|---|---|
-| `POST /api/auth/register`, `/login` | anyone | Get an account and a token |
-| `GET`, `PUT /api/auth/me` | everyone logged in | Own profile |
-| `GET /api/restaurants`, `/{id}`, `/{id}/menu`, `/popular-dishes` | everyone logged in | Search restaurants and dishes |
-| `PUT /api/restaurants/{id}`, `POST`, `PUT`, `DELETE …/menu` | restaurant | Profile and menu |
-| `GET /api/orders` | everyone logged in | Own orders, filtered and in pages; all orders for admins |
-| `POST /api/orders` | customer | Place an order; send an `Idempotency-Key` |
-| `POST /api/orders/{id}/rating` | customer | One to five stars after delivery |
-| `GET /api/orders/{id}` | those involved | Order details and history |
-| `POST /api/orders/{id}/status` | depends on status | Move the order on |
-| `GET /api/orders/{id}/track` | customer | Live tracking stream |
-| `POST /api/payments/webhook` | payment provider | Payment result |
-| `POST /api/payments/orders/{id}/sandbox` | customer | Simulated payment result, only with `PAYMENT_SANDBOX=true` |
-| `POST /api/riders/{id}/location` | rider | GPS ping, every 5 seconds |
-| `GET` or `POST /api/riders/{id}/offers` | rider | Open offers |
-| `POST /api/riders/{id}/offers/{offerId}/accept`, `/reject` | rider | Answer an offer |
-| `POST /api/support/ask` | customer | AI support |
-| `POST /api/eval/actors` | evaluator | Test accounts, only with `EVAL_ENABLED=true` |
-| `GET /api/admin/...` | admin | Overview, analytics, riders, metrics, invariants, queues, delay reasons |
+Every route except registration, login, the webhook, the documentation, the health check and, when it is on, the evaluation endpoint needs `Authorization: Bearer <token>`.
 
-### Authentication
+### Endpoints the assignment requires
 
-```bash
-curl -X POST localhost:8080/api/auth/register -H 'Content-Type: application/json' \
-  -d '{"email":"asha@example.com","password":"correct-horse","role":"CUSTOMER","name":"Asha"}'
-# {"id":"<customer id>","role":"CUSTOMER","token":"<jwt>","expires_in_seconds":7200}
+The [contracts](docs/PROJECT_OVERVIEW.md#assignment-contracts) show the exact JSON of requests and answers.
 
-curl localhost:8080/api/orders/<order id> -H 'Authorization: Bearer <jwt>'
-```
-
-Restaurants also send `lat` and `lng`; riders may send `capacity`. Nobody can register as an admin. Identity and role always come from the signed token, never from a request body.
-
-### Orders
-
-```bash
-curl -X POST localhost:8080/api/orders -H 'Authorization: Bearer <jwt>' \
-  -H 'Content-Type: application/json' -H 'Idempotency-Key: 7f1c' \
-  -d '{"restaurant_id":"<uuid>","delivery_lat":23.03,"delivery_lng":72.58,
-       "delivery_address":"12 Riverside Apartments","items":[{"menu_item_id":"<uuid>","quantity":2}]}'
-```
-
-The server takes names and prices from the menu. Only a restaurant that has no menu accepts free-form items: `{"name":"Thali","quantity":2,"unit_price":225}`.
-
-A repeated key returns the original order with `200`. The same key with a different payload gets `409`.
-
-### Payment webhook
-
-The provider signs `<unix seconds>.<raw body>` with HMAC-SHA256:
-
-```bash
-BODY='{"id":"payment-event-001","type":"payment.succeeded","data":{"order_id":"<uuid>","amount":450.00}}'
-T=$(date +%s)
-SIG=$(printf '%s.%s' "$T" "$BODY" | openssl dgst -sha256 -hmac 'whsec_aiopen_r2_test' | sed 's/^.* //')
-curl -X POST localhost:8080/api/payments/webhook -H 'Content-Type: application/json' \
-  -H "X-Signature: t=$T,v1=$SIG" -d "$BODY"
-```
-
-The signature is checked against the raw bytes, in constant time, before the body is parsed. The event record, payment and order change then commit in one transaction.
-
-| Case | Response |
+| Route | Contract in short |
 |---|---|
-| Processed, ignored type, or repeated event | `200` with `status` `processed`, `ignored` or `duplicate` |
-| Missing, malformed, forged or stale signature | `401 INVALID_SIGNATURE` |
-| Amount differs from the order total | `422 AMOUNT_MISMATCH`, recorded as rejected |
-| Unknown order | `404`; not recorded, so the provider can retry |
-
-### Errors
-
-Every failure has the same body:
-
-```json
-{"timestamp":"2026-01-01T10:00:00Z","status":409,"error":"OFFER_EXPIRED","message":"This offer has expired","path":"/api/riders/…/accept","details":[]}
-```
+| `POST /api/eval/actors` | Creates riders, restaurants and customers with tokens. Exists only with `EVAL_ENABLED=true`, otherwise 404 |
+| `POST /api/orders` with `Idempotency-Key` | 201 with the new order. 200 with the original order when repeated, 409 when the key is reused with other content |
+| `POST /api/orders/{id}/status` | Moves the order on; any illegal change gets 409 |
+| `GET /api/orders/{id}` | The order with `id`, `status`, `total` and details |
+| `GET /api/orders/{id}/track` | Server-Sent Events with `orderId`, `riderId`, `lat`, `lng`, `etaMinutes`, `status` |
+| `POST /api/payments/webhook` | Needs `X-Signature: t=<unix seconds>,v1=<hex HMAC-SHA256>`; anything else gets 401 |
+| `POST /api/riders/{id}/location` | GPS position, every 5 seconds |
+| `GET` or `POST /api/riders/{id}/offers` | `{"offers":[{"offer_id":"…","order_id":"…"}]}`, open offers only |
+| `POST /api/riders/{id}/offers/{offerId}/accept` | 200 once; expired, taken or beyond capacity gets 409 |
+| `POST /api/support/ask` | Answer from the caller's own order data |
 
 ## Order lifecycle
 
-`PLACED → ACCEPTED → READY → PICKED_UP → DELIVERED`
+`PLACED → ACCEPTED → READY → PICKED_UP → DELIVERED`, or `CANCELLED` before pickup.
 
-```mermaid
-stateDiagram-v2
-  [*] --> PLACED
-  PLACED --> ACCEPTED: payment succeeded
-  ACCEPTED --> READY: restaurant
-  READY --> PICKED_UP: assigned rider
-  PICKED_UP --> DELIVERED: assigned rider
-  PLACED --> CANCELLED
-  ACCEPTED --> CANCELLED
-  READY --> CANCELLED
-```
-
-| Change | Who | Condition |
-|---|---|---|
-| `PLACED` → `ACCEPTED` | the system after payment, or the restaurant | Payment succeeded |
-| `ACCEPTED` → `READY` | restaurant | Starts the search for a rider |
-| `READY` → `PICKED_UP` | assigned rider | A rider has accepted |
-| `PICKED_UP` → `DELIVERED` | assigned rider | Frees the rider's capacity |
-
-- **Acceptance:** by default a successful payment accepts the order. With `ORDER_AUTO_ACCEPT_ON_PAYMENT=false` the restaurant does it, which is still impossible before payment.
-- **Cancellation:** customers can cancel until acceptance, restaurants until `READY`, admins until pickup. Open offers are cancelled, the rider's capacity is freed, and a paid order becomes `REFUND_PENDING`.
-- **Retries:** setting the status an order already has returns `200` and changes nothing. Any other change gets `409 ILLEGAL_TRANSITION`.
+Payment moves an order to `ACCEPTED`, the restaurant marks it `READY`, and the assigned rider picks it up and delivers it. Any other change is refused with `409`. The [state machine](docs/PHASE_1_IMPLEMENTATION.md#order-state-machine) shows who may do what.
 
 ## Dispatch architecture
 
@@ -446,55 +308,36 @@ sequenceDiagram
   W->>RD: GEOSEARCH, fresh heartbeats only
   W->>PG: lock order and rider, insert offer (30 s)
   D->>API: accept
-  API->>PG: lock order, rider, offer; check; assign
+  API->>PG: lock order, rider and offer, check, assign
 ```
 
-- **Selection:** riders must be online, have a heartbeat younger than 60 seconds, have spare capacity, and not have been offered this order before. The nearest wins; at equal distance, the one with more spare capacity. Open offers count towards capacity, so riders are not offered more than they can carry.
-- **Timeout:** each offer writes an outbox event that becomes due when the offer expires. The wait is stored in PostgreSQL, so a restart cannot lose it. A rejection triggers the next search at once.
-- **Nobody free:** the search repeats with exponential backoff (1 to 15 seconds) and a radius that grows from 3 to 12 km. After 25 failed searches the order is marked `FAILED`, the restaurant is notified, and an admin can restart dispatch.
-- **Lost events:** the outbox publisher marks an event as sent only after RabbitMQ confirms it. Messages that keep failing go to a dead-letter queue, and a reconciler requeues any waiting order that nothing is scheduled to move on.
+- **Selection:** the nearest online rider with a fresh position and free capacity gets the offer.
+- **Timeout:** after 30 seconds without an answer, or at once after a rejection, the next rider is asked.
+- **Assignment:** one transaction locks the order, the rider and the offer, checks them again and assigns.
+- **Capacity:** open offers count when a rider is chosen. On acceptance, the load grows only while it is below the capacity.
+- **Last safeguard:** a unique index refuses a second rider for an order, and a database check refuses a load above the capacity.
+- **Duplicate and late messages** have no effect, because the worker checks what the order needs now.
 
-### Atomic assignment
-
-Accepting an offer is one transaction ([OfferService.accept](src/main/java/com/tomato/dispatch/OfferService.java)):
-
-1. Lock the order, then the rider, then the offer with row locks (`SELECT … FOR UPDATE` semantics).
-2. Check that the offer is pending and unexpired, the order still needs a rider, and the rider is online with room to spare.
-3. Add one to the rider's load, but only where `active_load < capacity`.
-4. Mark the offer accepted, but only where it is still pending and unexpired.
-5. Insert the assignment and mark the order assigned.
-
-Competing requests wait for the lock and then see the new state. Every transaction takes locks in the same order and touches one order and at most one rider, so dispatch and acceptance cannot deadlock each other. If the checks were ever wrong, the unique indexes and the capacity check would still refuse the write.
-
-### Duplicate events
-
-Messages may arrive twice or out of order. That is harmless, because a worker does not act on the message itself: it looks at whether the order currently needs an offer. A short Redis lease also keeps two workers from searching for the same order at once. It is only an optimisation; without Redis the locks give the same result.
-
-### Late acceptance
-
-The deadline is compared with the clock after the locks are acquired, inside the transaction. A rider who accepts too late gets `409 OFFER_EXPIRED`, even if the timeout job has not run yet or the order has already gone to someone else.
-
-| `409` code | Meaning |
-|---|---|
-| `OFFER_EXPIRED` | More than 30 seconds passed |
-| `OFFER_ALREADY_ACCEPTED`, `OFFER_REJECTED`, `OFFER_CANCELLED` | The offer was already settled |
-| `ORDER_ALREADY_ASSIGNED`, `ORDER_NOT_AWAITING_RIDER` | The order no longer needs a rider |
-| `RIDER_AT_CAPACITY`, `RIDER_OFFLINE` | The rider cannot take it now |
-
-An offer that belongs to another rider gets `403`.
+[Phase 1](docs/PHASE_1_IMPLEMENTATION.md#dispatch-through-rabbitmq) explains locking, retries, late acceptance and every error code.
 
 ## Testing
 
-Latest results. The first two suites were repeated after the deployment changes; the rest is from the [QA report](QA_REPORT.md) of 27 December 2026. Tests with the production profile are in the [readiness report](PRODUCTION_READINESS_REPORT.md).
+Latest results, all from 27 December 2026. There are three separate environments, and a result in one says nothing about the others:
 
-| Suite | Command | Result |
+| Environment | What ran there | Details |
 |---|---|---|
-| Backend | `./mvnw test` | 91 of 91; 8 optional cloud tests are skipped |
-| Cloud services | see the [integration report](PHASE_2_INTEGRATION_REPORT.md) | 8 of 8 |
-| Frontend unit tests | `cd frontend && npm test` | 13 of 13 |
-| Browser test, whole delivery | `cd frontend && npm run e2e` | 25 of 25 steps |
-| Payment webhook security | `./mvnw test -Dtest=PaymentTest`, and the program below | 25 of 25 in the QA round |
-| Dispatch simulator | see [below](#dispatch-simulator) | passed |
+| **Local** | All automated tests, load, faults and the browser test, with PostgreSQL 16, Redis 7 and RabbitMQ 3 in Docker | [QA report](QA_REPORT.md) |
+| **Cloud integration** | The backend on a local computer, connected to Neon, Upstash and CloudAMQP: service tests and one delivery through the API | [Phase 2](docs/PHASE_2_CLOUD_INTEGRATION.md) |
+| **Hosted** | Railway and Vercel: health, security, CORS and page checks. **Pending:** a complete delivery, the evaluation endpoint, a valid webhook and load | [Phase 3](docs/PHASE_3_DEPLOYMENT.md), [phase 4](docs/PHASE_4_INTEGRATION_TESTING.md) |
+
+| Suite | Environment | Command | Result |
+|---|---|---|---|
+| Backend | Local | `./mvnw test` | 93 of 93; 8 optional cloud tests are skipped |
+| Cloud services | Cloud integration | see [phase 2](docs/PHASE_2_CLOUD_INTEGRATION.md#tests) | 8 of 8 |
+| Frontend unit tests | Local | `cd frontend && npm test` | 25 of 25 |
+| Browser test, whole delivery | Local | `cd frontend && npm run e2e` | 25 of 25 steps |
+| Payment webhook security | Local | `./mvnw test -Dtest=PaymentTest`, and the program below | 25 of 25 in the QA round |
+| Dispatch simulator | Local | see [below](#dispatch-simulator) | passed |
 
 ### Backend
 
@@ -544,14 +387,17 @@ Riders move and send a position every 5 seconds. About 8% of offers are rejected
 
 Time to assignment mostly measures the simulated riders: an ignored offer holds an order for the full 30 seconds.
 
-**These are results from a test environment, not guaranteed production capacity.** The whole stack and the simulator shared one laptop (8 CPU threads, 7.4 GB of memory for Docker), with one instance of each service. Timings vary between runs. Thousands of riders, several application instances and long runs have not been tested.
+**These are results from a test environment, not guaranteed production capacity.** The whole stack and the simulator shared one laptop (8 CPU threads, 7.4 GB of memory for Docker), with one instance of each service. Timings vary between runs. A full day of 50,000 orders, thousands of riders, several application instances and long runs have not been tested.
 
 In separate tests, Redis, RabbitMQ, PostgreSQL and the application were each stopped and started again, and waiting orders continued by themselves. During a Redis outage, ordering works but tracking and dispatch pause.
 
 ## Known limitations
 
 - **Payment provider:** none is connected. Payments come from signed test events or the sandbox.
-- **HTTPS and hosting:** the project runs locally and is not hosted yet. The Docker setup has no TLS of its own, and browsers share GPS only over HTTPS or on localhost.
+- **Hosting:** the public demo has one backend instance on a free plan, so it is not highly available and may pause when free hours run out. A complete delivery has not been run there yet.
+- **Evaluation of the hosted demo:** the evaluation endpoint and the webhook secret of the assignment work locally with the production profile. They have not been tested on the hosted demo yet, and must first be [switched on](docs/DEPLOYMENT_GUIDE.md#evaluation-mode) there.
+- **HTTPS:** the hosted demo has it. The Docker setup has no TLS of its own, and browsers share GPS only over HTTPS or on localhost.
+- **Rider movement:** simulated in demo mode. Real GPS on physical phones has not been tested.
 - **AI provider:** live answers need an `AI_API_KEY`. Live tests used the free model `nvidia/nemotron-3.5-super-vl:free`, which has daily limits; the default model, `openai/gpt-4o-mini`, was not tested live.
 - **Prices without a menu:** a restaurant that has not published a menu accepts item prices from the request, as in the assignment's example. Delivery fees, taxes and rider earnings are not modelled.
 - **Client addresses:** the API trusts `X-Forwarded-For` from private networks, for the web container. In production, publish only the web port; otherwise the login rate limit can be bypassed on the API port. The production profile reads `X-Real-IP` instead, which the host sets.
@@ -567,15 +413,25 @@ In separate tests, Redis, RabbitMQ, PostgreSQL and the application were each sto
 
 - **Authentication:** passwords are hashed with BCrypt. Login returns a signed JWT that is valid for two hours.
 - **Authorization:** the role is checked on every route and ownership on every record. Nobody can register as an admin.
-- **Webhooks:** HMAC-SHA256 over the raw body, compared in constant time, with a five-minute time limit and one-time event IDs.
+- **Webhooks:** HMAC-SHA256 over the timestamp and the raw body, compared in constant time. Signatures more than five minutes old or in the future are refused, and each event ID counts once.
 - **Idempotency:** a unique key per customer prevents duplicate orders; a unique event ID prevents duplicate payments.
 - **Rate limits:** on registration, login and AI support.
 - **Secrets:** read from environment variables only. `.env` is ignored by Git, and `.env.example` contains no real secrets.
-- **Production profile:** stops at startup when a secret is weak or public, or CORS is open.
+- **Production profile:** stops at startup when a secret is weak or public, or CORS is open. The only exception is the webhook secret of the assignment while `EVAL_ENABLED=true`.
+- **Evaluation mode:** while `EVAL_ENABLED=true`, anyone can create accounts without a login. With the public webhook secret, anyone can also sign payment events; no real money is involved. In the production profile the log then shows a warning. Switch it off after the evaluation.
 
 For live operation, switch off `EVAL_ENABLED` and `PAYMENT_SANDBOX`, replace the webhook secret, add HTTPS and stop publishing the API port. The [QA report](QA_REPORT.md#8-production-configuration-review) has the full list.
 
-## QA and evaluator documentation
+## Documentation
+
+- [Project Overview](docs/PROJECT_OVERVIEW.md)
+- [Phase 1 — Implementation](docs/PHASE_1_IMPLEMENTATION.md)
+- [Phase 2 — Cloud Integration](docs/PHASE_2_CLOUD_INTEGRATION.md)
+- [Phase 3 — Deployment](docs/PHASE_3_DEPLOYMENT.md)
+- [Phase 4 — Integration Testing](docs/PHASE_4_INTEGRATION_TESTING.md)
+- [Deployment Guide](docs/DEPLOYMENT_GUIDE.md)
+
+### QA and evaluator evidence
 
 - [Evidence index](evaluator/README.md): each requirement with its result and the raw output
 - [QA report](QA_REPORT.md): test conditions, results, fixed bugs and open points

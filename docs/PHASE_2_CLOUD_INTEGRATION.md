@@ -1,8 +1,8 @@
-# Phase 2: cloud integration report
+# Phase 2: cloud integration
 
-Tomato connected to the existing Neon, Upstash and CloudAMQP services on 27 December 2026. It ran on a local computer with the production profile. Nothing was deployed and no cloud service was created.
+Tomato was connected to the existing Neon, Upstash and CloudAMQP services on 27 December 2026. It ran on a local computer with the production profile. Nothing was deployed during this phase.
 
-**Status: READY FOR RAILWAY DEPLOYMENT**, as a demo with test payments, after the steps in [Before deploying](#before-deploying).
+**Status: complete.** All three services were verified with the production image, which was deployed afterwards: see [phase 3](PHASE_3_DEPLOYMENT.md). The results below come from the backend on the local computer, connected to the cloud services. **They are not results of the hosted demo on Railway.**
 
 Payment processing currently uses sandbox/mock functionality. No real-money payment gateway or settlement integration is configured.
 
@@ -22,7 +22,7 @@ Required: `SPRING_PROFILES_ACTIVE=prod`, `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`,
 
 Optional: `AI_API_KEY`, `AI_MODEL`. They were left out of these tests.
 
-The [template](DEPLOYMENT_ENV_TEMPLATE.md) explains each one. The real values are only in the local file `.env.cloud`, which Git ignores.
+The [deployment guide](DEPLOYMENT_GUIDE.md#environment-variables) explains each one. The real values are only in the local file `.env.cloud`, which Git ignores.
 
 ## Tests
 
@@ -72,7 +72,7 @@ They are skipped in normal test runs.
 
 ## Code changes
 
-No application code had to change. The production profile already supported all three services. Added: [CloudServicesTest](src/test/java/com/tomato/CloudServicesTest.java).
+No application code had to change. The production profile already supported all three services. Added: [CloudServicesTest](../src/test/java/com/tomato/CloudServicesTest.java).
 
 ## Compatibility
 
@@ -82,17 +82,28 @@ No application code had to change. The production profile already supported all 
 
 ## Data
 
-The database had no tables before. No table was dropped, truncated or reset. It now has the 6 migrations, 9 accounts (8 test accounts and the admin) and 2 delivered test orders.
+The database had no tables before. No table was dropped, truncated or reset. At the end of this phase it had the 6 migrations, 9 accounts (8 test accounts and the admin) and 2 delivered test orders.
 
-## Remaining risks
+## TLS configuration
 
-- **Distance:** placing an order took 2 to 3 s here, because each request needs many round trips to Neon. The time on Railway depends on its region. The Free plan offers no choice; the trial offers Singapore. Far from Singapore, requests will be slower than here.
-- **Free hours:** Neon covers about 16 days of continuous running a month. See the [readiness report](PRODUCTION_READINESS_REPORT.md).
-- **Not tested:** Railway's network, Vercel, the browser against the cloud setup, load, and AI answers with this setup.
+| Service | Setting |
+|---|---|
+| Neon | `sslmode=require` and `channelBinding=require` in `DB_URL`. Channel binding detects a server placed in between |
+| Upstash | `REDIS_URL` starts with `rediss://`; the certificate is checked |
+| CloudAMQP | `RABBITMQ_URL` starts with `amqps://`; the certificate is checked |
 
-## Before deploying
+## Problems and resolutions
 
-1. Rotate the Upstash password and the CloudAMQP password, because both were shared in a chat. Reset the `neondb_owner` password as well. Update `REDIS_URL` and `RABBITMQ_URL` in `.env.cloud`, then repeat the cloud tests.
-2. Replace the OpenRouter key.
-3. Choose Singapore if Railway offers a region.
-4. Set `CORS_ALLOWED_ORIGINS` to the Vercel address once it exists.
+| Problem | Resolution |
+|---|---|
+| Neon shows a `postgresql://` address for its connection pool, which Java and the migrations cannot use as it is | Use the direct address, rewritten for JDBC. The [guide](DEPLOYMENT_GUIDE.md#1-neon) has the steps |
+| Neon's standard user has far more rights than the application needs | A separate user, `tomato_app` |
+| After a network cut, RabbitMQ kept giving messages to the dead connection until its 60-second heartbeat ended | The production profile uses a 15-second heartbeat. Nothing was lost in either case |
+| Frequent checks would use up the free Redis commands and database traffic | The production profile checks for silent riders every 15 s and for new events every second |
+
+## Remaining cloud limitations
+
+- **Distance:** placing an order took 2 to 3 s in this test, because each request needs many round trips to Neon in Singapore. The time on Railway depends on its region and has not been measured.
+- **Free hours:** Neon covers about 16 days of continuous running a month. See the [free limits](DEPLOYMENT_GUIDE.md#free-limits).
+- **Single services:** the free plans have no guaranteed availability.
+- **Not tested with the cloud services:** load, and AI answers.
