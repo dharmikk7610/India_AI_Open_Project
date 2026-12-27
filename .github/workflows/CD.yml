@@ -1,0 +1,185 @@
+name: CD
+
+# Runs when a CI run ends. The title keeps the tested commit: "plan" reads it to find what is already live.
+run-name: CD ${{ github.event.workflow_run.head_sha }}
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  contents: read
+  actions: read
+
+# One production deployment at a time, never interrupted. Runs that will not deploy get a group of their own,
+# so that they cannot push a waiting deployment out of the queue.
+concurrency:
+  group: ${{ github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' && 'production' || github.run_id }}
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  BACKEND_URL: https://happy-joy-production-65e19941.up.railway.app
+  FRONTEND_URL: https://tomato-ivory.vercel.app
+  # The commit that CI tested, which is not always the newest one on main.
+  SHA: ${{ github.event.workflow_run.head_sha }}
+
+jobs:
+  plan:
+    # "success" covers all CI jobs. Pull requests are refused, also from a fork whose branch is called main.
+    if: >-
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_branch == 'main' &&
+      github.event.workflow_run.head_repository.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      backend: ${{ steps.changes.outputs.backend }}
+      frontend: ${{ steps.changes.outputs.frontend }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.SHA }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Find what changed since the last successful deployment
+        id: changes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          base=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/CD.yml/runs?status=success&branch=main&per_page=1" \
+            --jq '.workflow_runs[0].display_title // ""' | grep -oE '[0-9a-f]{40}' || true)
+          backend=true
+          frontend=true
+          if [ -z "$base" ] || ! git cat-file -e "$base^{commit}" 2>/dev/null; then
+            note="No earlier deployment found: deploying both."
+          elif [ "$base" != "$SHA" ] && git merge-base --is-ancestor "$SHA" "$base"; then
+            backend=false
+            frontend=false
+            note="A newer commit (${base:0:7}) is already live: nothing to deploy."
+          else
+            files=$(git diff --name-only "$base" "$SHA")
+            grep -qE '^(src/main/|\.mvn/|(pom\.xml|mvnw|Dockerfile|\.dockerignore|railway\.json)$)' <<<"$files" || backend=false
+            grep -vE '\.md$' <<<"$files" | grep -E '^frontend/' >/dev/null || frontend=false
+            note="Compared with ${base:0:7}, the last deployment."
+          fi
+          echo "backend=$backend" >>"$GITHUB_OUTPUT"
+          echo "frontend=$frontend" >>"$GITHUB_OUTPUT"
+          echo "Commit ${SHA:0:7}. $note Backend: $backend, frontend: $frontend." | tee -a "$GITHUB_STEP_SUMMARY"
+
+  backend:
+    name: Railway backend
+    needs: plan
+    if: needs.plan.outputs.backend == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.SHA }}
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+      - run: npm install --global @railway/cli@5.91.2
+      - name: Check that the secrets belong to the live service
+        env:
+          RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}
+          RAILWAY_SERVICE_ID: ${{ secrets.RAILWAY_SERVICE_ID }}
+        run: |
+          domains=$(railway domain list --service "$RAILWAY_SERVICE_ID" --json) || {
+            echo "::error::Railway refused the request. RAILWAY_TOKEN must be a project token of the project that contains RAILWAY_SERVICE_ID."
+            exit 1
+          }
+          grep -qF "${BACKEND_URL#https://}" <<<"$domains" || {
+            echo "::error::RAILWAY_SERVICE_ID is not the service behind $BACKEND_URL. Nothing was deployed."
+            exit 1
+          }
+      # Uploads the repository root; railway.json selects the Dockerfile. In CI mode the command waits for the
+      # result, so it fails when the build fails or when the new version does not pass Railway's health check.
+      - name: Deploy
+        env:
+          RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}
+          RAILWAY_SERVICE_ID: ${{ secrets.RAILWAY_SERVICE_ID }}
+        run: railway up --ci --service "$RAILWAY_SERVICE_ID" --message "CD ${SHA:0:7}"
+      - name: Health check
+        run: |
+          for attempt in {1..18}; do
+            status=$(curl -sS --max-time 10 -o health.json -w '%{http_code}' "$BACKEND_URL/actuator/health") || status=000
+            if [ "$status" = 200 ] && jq -e '.status == "UP"' health.json >/dev/null 2>&1; then
+              echo "Backend is UP: $BACKEND_URL (${SHA:0:7})" | tee -a "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            echo "Attempt $attempt of 18: HTTP $status"
+            sleep 10
+          done
+          echo "::error::The backend is not healthy (last answer: HTTP $status). See the deployment logs in Railway."
+          head -c 500 health.json 2>/dev/null || true
+          exit 1
+
+  frontend:
+    name: Vercel frontend
+    needs: plan
+    if: needs.plan.outputs.frontend == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.SHA }}
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+      - run: npm install --global vercel@69.10.0
+      - name: Check that the secrets belong to the live project
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+        run: |
+          team=''
+          if [[ "$VERCEL_ORG_ID" == team_* ]]; then team="?teamId=$VERCEL_ORG_ID"; fi
+          ask() { curl -sS --fail --max-time 20 -H "Authorization: Bearer $VERCEL_TOKEN" "https://api.vercel.com/v9/projects/$VERCEL_PROJECT_ID$1$team"; }
+          root=$(ask '' | jq -r '.rootDirectory // ""') || {
+            echo "::error::Vercel refused the request. Check VERCEL_TOKEN, VERCEL_ORG_ID and VERCEL_PROJECT_ID."
+            exit 1
+          }
+          [ "$root" = frontend ] || {
+            echo "::error::The Root Directory of the Vercel project must be 'frontend'. Nothing was deployed."
+            exit 1
+          }
+          ask "/domains/${FRONTEND_URL#https://}" >/dev/null || {
+            echo "::error::VERCEL_PROJECT_ID is not the project behind $FRONTEND_URL. Nothing was deployed."
+            exit 1
+          }
+      # Started in the repository root because the project's Root Directory is frontend/. Vercel builds there with its
+      # own variables and only puts the result online when the build succeeds.
+      - name: Deploy
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+        run: vercel deploy --prod --yes
+      - name: Check the site
+        run: |
+          for attempt in {1..12}; do
+            status=$(curl -sS --max-time 10 -o index.html -w '%{http_code}' "$FRONTEND_URL") || status=000
+            # The page is only a shell, so its program must load as well.
+            script=$(grep -oE '/assets/index-[A-Za-z0-9_-]+\.js' index.html 2>/dev/null | head -n 1 || true)
+            if [ "$status" = 200 ] && [ -n "$script" ] &&
+              curl -sS --fail --max-time 20 -o /dev/null -w '%{content_type}' "$FRONTEND_URL$script" | grep -q javascript; then
+              echo "Frontend is online: $FRONTEND_URL (${SHA:0:7})" | tee -a "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            echo "Attempt $attempt of 12: HTTP $status"
+            sleep 10
+          done
+          echo "::error::The site does not load correctly (last answer: HTTP $status)."
+          exit 1
