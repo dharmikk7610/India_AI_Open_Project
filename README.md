@@ -18,7 +18,23 @@ The demo runs on free plans with one backend instance and test payments, so it m
 
 ## Contents
 
-[Problem](#problem-statement) · [Overview](#project-overview) · [Features](#key-features) · [Architecture](#architecture) · [Technology](#technology-stack) · [Structure](#project-structure) · [Setup](#environment-setup) · [Docker](#docker-setup) · [Demo mode](#demo-mode) · [Deployment](#deployment-and-cicd) · [API](#api-documentation) · [Dispatch](#dispatch-architecture) · [Testing](#testing) · [Performance](#performance-and-reliability) · [Limitations](#known-limitations) · [Security](#security) · [Documentation](#documentation) · [License](#license)
+[Screenshots](#screenshots) · [Problem](#problem-statement) · [Overview](#project-overview) · [Features](#key-features) · [Architecture](#architecture) · [Technology](#technology-stack) · [Structure](#project-structure) · [Setup](#environment-setup) · [Docker](#docker-setup) · [Demo mode](#demo-mode) · [Deployment](#deployment-and-cicd) · [API](#api-documentation) · [Dispatch](#dispatch-architecture) · [Testing](#testing) · [Performance](#performance-and-reliability) · [Limitations](#known-limitations) · [Security](#security) · [Documentation](#documentation) · [License](#license)
+
+## Screenshots
+
+Taken from a local test run on 27 December 2026, in demo mode: accounts, payments and rider movement are simulated.
+
+**The customer follows the rider live, with the estimated arrival time**
+
+![Live tracking page with map, rider, progress and an estimated arrival of 8 minutes](docs/images/live-tracking.png)
+
+| 1. The customer finds a restaurant | 2. The customer fills the cart |
+|---|---|
+| ![Customer home page with nearby restaurants](docs/images/customer-home.png) | ![Restaurant menu with the cart beside it](docs/images/restaurant-menu.png) |
+| **3. The restaurant prepares the order** | **4. The rider has 30 seconds to accept** |
+| ![Restaurant dashboard with a paid order and the button Mark ready](docs/images/restaurant-dashboard.png) | ![Delivery offer with map, countdown and the buttons Reject and Accept](docs/images/rider-offer.png) |
+| **5. Operations watch the live dispatch** | **6. Analytics from recorded orders** |
+| ![Admin map with orders and riders](docs/images/admin-dispatch.png) | ![Admin charts of orders, revenue and dispatch times](docs/images/admin-analytics.png) |
 
 ## Problem statement
 
@@ -90,7 +106,7 @@ flowchart LR
 - **RabbitMQ** carries dispatch and notification events, with dead-letter queues.
 - **The outbox** saves each event together with the change that caused it, so a crash cannot lose it.
 
-The [project overview](docs/PROJECT_OVERVIEW.md) describes the parts, the modules, the database and the reasons for the main decisions.
+[ARCHITECTURE.md](ARCHITECTURE.md) has the detailed diagram, the data model, failure handling and the trade-offs. The [project overview](docs/PROJECT_OVERVIEW.md) describes the modules and the API.
 
 ## Technology stack
 
@@ -424,6 +440,7 @@ For live operation, switch off `EVAL_ENABLED` and `PAYMENT_SANDBOX`, replace the
 
 ## Documentation
 
+- [Architecture](ARCHITECTURE.md): diagram, data model, trade-offs
 - [Project Overview](docs/PROJECT_OVERVIEW.md)
 - [Phase 1 — Implementation](docs/PHASE_1_IMPLEMENTATION.md)
 - [Phase 2 — Cloud Integration](docs/PHASE_2_CLOUD_INTEGRATION.md)
